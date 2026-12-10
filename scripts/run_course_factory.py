@@ -207,7 +207,8 @@ def demo_tape(second=True):
     """Deliberately large regime funding to exercise selection and isolated loss."""
     rows = []
     for i in range(24 * 42):
-        ratio = 1.0 if i < 24 * 38 else 3.0
+        # Funding already in collateral can absorb a smaller price shock.
+        ratio = 1.0 if i < 24 * 38 else 4.0
         price = 2500 * ratio
         lp = Bar(1_735_689_600 + i * 3600, price, price, 0.0, 0.0, 0.0, 1e17)
         rows.append(Market(lp, price, 0.002, price if second else None, -0.002 if second else 0))
@@ -248,7 +249,9 @@ def checks():
         data = demo_tape(second)
         rows, result = replay(data, start, width, Settings())
         assert result["actions"].get(expected, 0) > 0, result["actions"]
-        assert rows[-1]["mode"] == CASH and rows[-1]["decision"] == "risk_lock"
+        assert rows[-1]["mode"] == CASH and rows[-1]["decision"] == "risk_lock", (
+            expected, result["actions"], rows[-1]["mode"], rows[-1]["decision"],
+        )
         shorter, _ = replay(data[:-27], start, width, Settings())
         assert rows[:len(shorter)] == shorter
         assert all(r["reserve_usd"] == 9000 for r in rows)

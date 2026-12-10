@@ -32,10 +32,28 @@ jobs:
           github-token: ${{ github.token }}
       - run: python -m pip install -r requirements.txt
       - run: python scripts/run_course_factory.py --check
+      - name: Aave reference index
+        continue-on-error: true
+        run: |
+          python scripts/get_course_lending.py --basis runs/course-basis/basis.csv \
+            --test-start 2025-02-01 --out runs/course-factory/lending-february.json
       - run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("runs/course-basis")
+          manifest = json.loads((root / "basis_manifest.json").read_text())
+          for file, field in (("combined.csv", "input_sha256"), ("basis.csv", "basis_sha256")):
+              if hashlib.sha256((root / file).read_bytes()).hexdigest() != manifest[field]:
+                  raise SystemExit(f"Archive hash mismatch: {file}")
+          PY
+          args=()
+          if test -f runs/course-factory/lending-february.json; then
+            args=(--lending runs/course-factory/lending-february.json)
+          fi
           python scripts/run_course_factory.py --demo --out runs/course-factory/synthetic
           python scripts/run_course_factory.py --history runs/course-basis/combined.csv \
-            --basis runs/course-basis/basis.csv --out runs/course-factory/february
+            --basis runs/course-basis/basis.csv --out runs/course-factory/february "${args[@]}"
           cp runs/course-basis/basis_manifest.json runs/course-factory/
           git rev-parse HEAD > runs/course-factory/commit.txt
           pip freeze > runs/course-factory/dependencies.txt

@@ -1,0 +1,69 @@
+name: Geometry pilot
+
+on:
+  push:
+    branches: [6-geometry-pilot]
+    paths:
+      - 'scripts/*geometry*.py'
+      - '.github/workflows/geometry-pilot.yml'
+      - 'requirements.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/backtest_geometry.py --check
+      - run: python scripts/backtest_geometry.py
+      - name: Print decision statistics
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          s = json.loads(Path("runs/geometry/synthetic_summary.json").read_text())
+          print(json.dumps(s["policies"], indent=2))
+          for case, data in s["groups"].items():
+              print(case)
+              print({k: {x: round(y, 4) for x, y in v.items()} for k, v in data["mean"].items()})
+              print("area_minus_vol", data["area_minus_vol"])
+              print("area_on_top_of_lag", data["area_on_top_of_lag"])
+          PY
+      - run: |
+          git rev-parse HEAD > runs/geometry/commit.txt
+          python -m pip freeze > runs/geometry/dependencies.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: synthetic-geometry
+          path: runs/geometry/
+
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/get_geometry_history.py
+      - run: python scripts/backtest_geometry.py --history runs/geometry/history.csv --split 1736985600
+      - run: cat runs/geometry/history_summary.json
+      - run: |
+          git rev-parse HEAD > runs/geometry/commit.txt
+          python -m pip freeze > runs/geometry/dependencies.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: january-2025-geometry
+          path: runs/geometry/

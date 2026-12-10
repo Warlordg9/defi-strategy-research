@@ -97,15 +97,16 @@ def collect_hyperliquid(start, end):
     return prices, sorted(settlements.items()), sources
 
 
-def aligned(venue, points, settlements, hours):
+def aligned(venue, points, settlements, hours, funding_interval_hours=8):
     """Assign each settlement to its first observable hour without forward filling."""
     if not hours or any(t not in points or not isfinite(points[t]) or points[t] <= 0 for t in hours):
         raise ValueError(f"Incomplete marks for {venue}")
     moments = sorted(set(ts for ts, _ in settlements))
+    max_gap_ms = funding_interval_hours * 3600_000 + 60_000
     if (len(moments) != len(settlements) or len(moments) < 2
-            or moments[0] > (hours[0] + 8 * 3600) * 1000
-            or moments[-1] < (hours[-1] - 8 * 3600) * 1000
-            or any(b - a > 8 * 3600_000 + 60_000 for a, b in zip(moments, moments[1:]))):
+            or moments[0] > hours[0] * 1000 + max_gap_ms
+            or moments[-1] < hours[-1] * 1000 - max_gap_ms
+            or any(b - a > max_gap_ms for a, b in zip(moments, moments[1:]))):
         raise ValueError(f"Funding history has a gap for {venue}")
     funded = {}
     hour_ns = 3600_000
@@ -113,9 +114,7 @@ def aligned(venue, points, settlements, hours):
         if not isfinite(rate) or abs(rate) >= 1:
             raise ValueError(f"Invalid funding for {venue}")
         stamp = ceil(when / hour_ns) * 3600
-        if stamp in funded:
-            raise ValueError(f"Multiple funding settlements in an hour for {venue}")
-        funded[stamp] = rate
+        funded[stamp] = funded.get(stamp, 0.0) + rate
     return {t: (points[t], funded.get(t, 0.0)) for t in hours}
 
 
@@ -129,9 +128,9 @@ def generate(history, out, allow_missing_second, second_venue):
     months = sorted({datetime.fromtimestamp(t - 3600, timezone.utc).strftime("%Y-%m")
                      for t in hours})
     start, end = (hours[0] - 3600) * 1000, timeline[-1] * 1000
-    venues = {"bybit": (collect_bybit, f"Bybit {SECOND}", "mark candle"),
-              "hyperliquid": (collect_hyperliquid, "Hyperliquid ETH", "trade candle close proxy")}
-    collect_second, venue_label, price_kind = venues[second_venue]
+    venues = {"bybit": (collect_bybit, f"Bybit {SECOND}", "mark candle", 8),
+              "hyperliquid": (collect_hyperliquid, "Hyperliquid ETH", "trade candle close proxy", 1)}
+    collect_second, venue_label, price_kind, interval = venues[second_venue]
     with ThreadPoolExecutor(max_workers=2) as executor:
         binance = executor.submit(collect_binance, months)
         another = executor.submit(collect_second, start, end)
@@ -139,7 +138,7 @@ def generate(history, out, allow_missing_second, second_venue):
         first = aligned(FIRST, points, rates, hours)
         try:
             bpoints, brates, bsources = another.result()
-            second = aligned(venue_label, bpoints, brates, hours)
+            second = aligned(venue_label, bpoints, brates, hours, interval)
             sources.update(bsources)
             missing_second = None
         except (OSError, ValueError, KeyError) as error:

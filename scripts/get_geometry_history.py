@@ -198,6 +198,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--month", default="2025-01", help="calendar month, YYYY-MM")
     parser.add_argument("--out", type=Path, default=Path("runs/geometry"))
+    parser.add_argument("--source", choices=("auto", "rpc"), default="auto",
+                        help="Use archive JSON-RPC directly when SQD is overloaded")
     args = parser.parse_args()
     date = datetime.strptime(args.month, "%Y-%m").replace(tzinfo=timezone.utc)
     month = date.strftime("%Y-%m")
@@ -211,7 +213,10 @@ def main():
     begin_block = closest_block(start - 12 * 3600) - 30
     end_block = closest_block(end) + 30
     print(f"Reading finalized pool logs over blocks {begin_block}–{end_block}", flush=True)
-    source, next_block, first_batch, read_batch = choose_source(begin_block, end_block)
+    if args.source == "rpc":
+        source, next_block, first_batch, read_batch = "rpc", begin_block, [], read_rpc_blocks
+    else:
+        source, next_block, first_batch, read_batch = choose_source(begin_block, end_block)
     chunk = 4_000
     batches = [(n, min(n + chunk - 1, end_block)) for n in range(next_block, end_block + 1, chunk)]
     intervals = {}

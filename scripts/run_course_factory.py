@@ -50,9 +50,9 @@ def load_tape(history, basis, execution=None):
         rate_b = float(row["funding_b"]) if row["funding_b"] else 0.0
         extra = execution_by_hour.get(bar.timestamp, {})
 
-        def extra_price(key, fallback=None):
+        def extra_price(key, fallback=None, allow_zero=False):
             value = float(extra[key]) if extra.get(key) else fallback
-            if value is not None and (not isfinite(value) or value <= 0):
+            if value is not None and (not isfinite(value) or value < 0 or value == 0 and not allow_zero):
                 raise ValueError(f"Invalid observed {key}")
             return value
 
@@ -66,7 +66,7 @@ def load_tape(history, basis, execution=None):
                 and isfinite(rate_b) and abs(rate_b) < 1):
             raise ValueError("Invalid mark or funding value")
         market.append(Market(bar, mark_a, rate_a, mark_b, rate_b, trade_a, trade_b, oracle_b,
-                             extra_price("volume_a"), extra_price("volume_b")))
+                             extra_price("volume_a", allow_zero=True), extra_price("volume_b", allow_zero=True)))
     if len({m.mark_b is not None for m in market}) != 1:
         raise ValueError("Second venue coverage cannot start or stop within a tape")
     return market
@@ -107,7 +107,11 @@ def comparable(target, reference, historical):
             and abs(reference[basis] - historical[basis]) <= 0.005)
 
 
-def evidence(market, states, features, index, portfolio, targets, width, settings):
+def risk_flags(book, point, prior_liquidations, stop_floor):
+    return book.liquidations > prior_liquidations, stop_floor is not None and book.value(point) < stop_floor
+
+
+def evidence(market, states, features, index, portfolio, targets, width, settings, stop_floor):
     now = market[index]
     period = settings.horizon
     mature = [j for j in range(WINDOW, index - period + 1, period)
@@ -121,14 +125,21 @@ def evidence(market, states, features, index, portfolio, targets, width, setting
         if not matched:
             continue
         shadows = {target: deepcopy(portfolio) for target in ("stay", *matched)}
+        halted = set()
         for step, old in enumerate(market[left + 1:left + period + 1]):
             point = rebase(market[left], now, old)
             for target, book in shadows.items():
+                previous_loss = book.liquidations
                 book.observe(point)
-                if step == 0 and target != "stay":
+                if target in halted:
+                    if book.mode != CASH:
+                        book.trade(CASH, point, width)
+                elif any(risk_flags(book, point, previous_loss, stop_floor)):
+                    halted.add(target)
+                elif step == 0 and target != "stay":
                     book.trade(target, point, width)
-                if book.liquidations > portfolio.liquidations and book.mode != CASH:
-                    book.trade(CASH, point, width)
+                    if book.liquidations > previous_loss:
+                        halted.add(target)
         retained = shadows["stay"].value(point)
         for target in matched:
             edges[target].append(shadows[target].value(point) - retained)
@@ -176,6 +187,7 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
     _, states = market_states([m.lp for m in market], start, settings)
     features = basis_features(market)
     use_stop = automatic if risk_matched is None else risk_matched
+    stop_floor = settings.sleeve_stop_fraction * budget if use_stop else None
     current = Sleeve(budget, terms)
     queued = (market[start - 1].timestamp, start_route, "bootstrap") if start_route != CASH else None
     locked = False
@@ -188,8 +200,7 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
         liquidations_before = current.liquidations
         costs_before = current.costs
         current.observe(point)
-        lost_leg = current.liquidations > liquidations_before
-        drawdown_stop = use_stop and current.value(point) < settings.sleeve_stop_fraction * budget
+        lost_leg, drawdown_stop = risk_flags(current, point, liquidations_before, stop_floor)
         locked |= lost_leg or drawdown_stop
         received, queued = queued, None
         fill = None
@@ -227,7 +238,7 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
                 targets = [route for route in ROUTES if route != current.mode and point.eligible(route)]
                 if current.lp and not current.lp.is_in_range:
                     targets.append(RESET)
-                count, scores = evidence(market, states, features, index, current, targets, width, settings)
+                count, scores = evidence(market, states, features, index, current, targets, width, settings, stop_floor)
                 if not scores:
                     decision = "insufficient_sample"
                 else:
@@ -455,7 +466,8 @@ def main():
             source["execution_sha256"] = source_digest(args.execution)
         if args.execution_manifest:
             provenance = json.loads(args.execution_manifest.read_text())
-            if provenance["execution_sha256"] != source.get("execution_sha256"):
+            if (provenance["execution_sha256"] != source.get("execution_sha256")
+                    or provenance["basis_sha256"] != source.get("basis_sha256")):
                 parser.error("Execution manifest does not describe the supplied tape")
             source["execution"] = provenance
 

@@ -24,3 +24,4 @@ jobs:
       - run: python scripts/backtest_geometry.py --check
       - run: python scripts/run_lp_project.py --check
       - run: python scripts/run_strategy_factory.py --check
+      - run: python scripts/run_course_factory.py --check

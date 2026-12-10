@@ -12,10 +12,10 @@ from math import isclose, isfinite, log
 from pathlib import Path
 from unittest.mock import patch
 
-from backtest_geometry import load_history, mark_position
+from backtest_geometry import TICK_SPACING, load_history, mark_position
 from course_entities import AB, BA, CASH, CARRY, LP, RESET, Market, Sleeve, Terms
 from factory_agents import Settings, market_states, score_candidates
-from geometry_market import Bar, INITIAL_CAPITAL, TICK_SPACING, WINDOW, feature_series
+from geometry_market import Bar, INITIAL_CAPITAL, WINDOW, feature_series
 from run_lp_project import RiskLimits, perf, select_width
 from run_strategy_factory import audit_rows, chain_rows
 

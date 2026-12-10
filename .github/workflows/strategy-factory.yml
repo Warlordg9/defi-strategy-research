@@ -1,0 +1,97 @@
+name: Strategy factory replay
+
+on:
+  push:
+    branches: [13-strategy-factory]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/strategy-factory.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: lp-project-full
+          path: runs/factory-input
+          run-id: 48666233598
+          github-token: ${{ github.token }}
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/run_strategy_factory.py --check
+      - run: |
+          python scripts/run_strategy_factory.py --history runs/factory-input/history.csv \
+            --expect-v3-sha256 d0dff5c3d9d0166d5dd0b4df611c09799f9b50ed9420ca8b2cada8d14ca0ec7a \
+            --out runs/factory/january
+          python scripts/run_strategy_factory.py --demo --out runs/factory/synthetic
+          python scripts/render_factory_dashboard.py runs/factory/dashboard.html \
+            runs/factory/january runs/factory/synthetic
+          git rev-parse HEAD > runs/factory/commit.txt
+          pip freeze > runs/factory/dependencies.txt
+          cp runs/factory-input/history_manifest.json runs/factory/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: strategy-factory-dashboard
+          path: runs/factory/
+
+  fresh_history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: lp-project-full
+          path: runs/factory-input
+          run-id: 48666233598
+          github-token: ${{ github.token }}
+      - name: Restore February input from the preparation run
+        id: february
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: strategy-factory-february
+          path: runs/factory-feb
+          run-id: 48667883347
+          github-token: ${{ github.token }}
+      - if: steps.february.outcome != 'success'
+        run: python scripts/get_geometry_history.py --month 2025-02 --out runs/factory-feb
+      - run: python -m pip install -r requirements.txt
+      - run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          for folder in ("runs/factory-input", "runs/factory-feb"):
+              root = Path(folder)
+              expected = json.loads((root / "history_manifest.json").read_text())["normalized_sha256"]
+              actual = hashlib.sha256((root / "history.csv").read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f"Archive hash mismatch: {folder}")
+          PY
+          awk 'FNR==1 && NR!=1 {next} {print}' runs/factory-input/history.csv runs/factory-feb/history.csv > runs/factory-feb/combined.csv
+          python scripts/run_strategy_factory.py --history runs/factory-feb/combined.csv \
+            --test-start 2025-02-01 --out runs/factory-feb/replay
+          python scripts/render_factory_dashboard.py runs/factory-feb/dashboard.html runs/factory-feb/replay
+          git rev-parse HEAD > runs/factory-feb/commit.txt
+          pip freeze > runs/factory-feb/dependencies.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: strategy-factory-february
+          path: runs/factory-feb/

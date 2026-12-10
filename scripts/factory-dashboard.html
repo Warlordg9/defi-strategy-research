@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фабрика стратегий · WETH/USDC</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1118;--panel:#111b26;--line:#253343;--text:#e9f2f7;--muted:#a9bac9;--mint:#71e4b7;--violet:#a9abfa;--warm:#f6bf7e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{width:min(1120px,100% - 44px);margin:38px auto 50px}
+header{display:flex;justify-content:space-between;align-items:end;gap:22px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:22px}
+header p,.hint,.foot{color:var(--muted);margin:5px 0}
+h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.055em;line-height:1.04;margin:0}
+h2{font-size:17px;margin:0 0 12px}
+.datum,label{font-variant-numeric:tabular-nums}
+select{max-width:100%;margin-top:5px;display:block;padding:8px 12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card span{color:var(--muted);font-size:13px;display:block}
+.card strong{font-size:25px;letter-spacing:-.04em}
+.panel{margin-bottom:16px}
+canvas{display:block;width:100%;height:280px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px;color:var(--muted);font-size:13px}
+.legend .swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.toolbar{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-bottom:8px}
+.scroll{overflow:auto;max-height:430px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font-size:13px;position:sticky;top:0;background:var(--panel)}
+td,th{padding:9px 10px;border-bottom:1px solid var(--line)}
+td:first-child{white-space:nowrap}td:last-child{min-width:170px}
+tr[data-filled="true"] td:nth-child(3){color:var(--mint)}
+.foot{font-size:12px;overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+@media(max-width:720px){main{width:calc(100% - 28px);margin:20px auto}header{align-items:start;flex-direction:column}.summary{grid-template-columns:repeat(2,1fr)}.card strong{font-size:22px}canvas{height:235px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Фабрика стратегий</h1><p id="subtitle">WETH/USDC · Ethereum</p></div>
+  <label>Данные прогона<select id="dataset"></select></label>
+</header>
+<section class="summary" aria-label="Итоги прогона">
+  <article class="card"><span>Чистый PnL</span><strong id="pnl" class="datum"></strong></article>
+  <article class="card"><span>Макс. просадка</span><strong id="dd" class="datum"></strong></article>
+  <article class="card"><span>Переключения</span><strong id="switches" class="datum"></strong></article>
+  <article class="card"><span>Внешний резерв</span><strong id="reserve" class="datum"></strong></article>
+</section>
+<section class="panel">
+  <h2>Капитал, USDC</h2>
+  <canvas id="chart" role="img" aria-label="Капитал фабрики, пассивного V3 и фиксированного τ-reset"></canvas>
+  <div class="legend" id="legend"></div>
+  <p class="hint" id="comparison"></p>
+</section>
+<section class="panel">
+  <div class="toolbar">
+    <div><h2>Журнал решений</h2><p class="hint">Эффект в USDC за горизонт решения после модельных издержек.</p></div>
+    <label>Показать<select id="filter"><option value="important">Решения и исполнения</option><option value="fills">Только исполнение</option><option value="all">Все наблюдения</option></select></label>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Время UTC</th><th>Режим</th><th>Действие</th><th>Сценарии</th><th>Основание и оценки</th></tr></thead>
+    <tbody id="events"></tbody>
+  </table></div>
+</section>
+<p class="foot" id="receipt"></p>
+</main>
+<script type="application/json" id="replay-data"><!-- REPLAY_DATA --></script>
+<script>
+"use strict";
+const runs = JSON.parse(document.getElementById("replay-data").textContent);
+const el = (id) => document.getElementById(id);
+const number = new Intl.NumberFormat("ru-RU", {minimumFractionDigits:2,maximumFractionDigits:2});
+const integer = new Intl.NumberFormat("ru-RU", {maximumFractionDigits:0});
+const money = (x) => number.format(x);
+const signed = (x) => (x > 0 ? "+" : "") + money(x);
+const time = (unix) => new Date(unix * 1000).toISOString().slice(0, 16).replace("T", " ");
+const date = (unix) => time(unix).slice(0, 10);
+const modes = {cash:"Деньги",passive_v3:"Пассивный V3",tau_reset:"τ-reset",wide_v3:"Широкий V3",wide_reset:"Широкий reset"};
+const regimes = {range:"Диапазон",trend:"Тренд",high_vol:"Высокая вол."};
+const actions = {open:"Открыть",close:"Закрыть",reset:"Перестроить"};
+const reasons = {
+  sleeve_stop:"Лимит просадки",basis_guard:"Расхождение котировок",risk_lock:"Риск заблокирован",
+  regime_unconfirmed:"Режим пока не подтверждён",insufficient_regime_sample:"Мало завершённых сценариев",
+  insufficient_net_edge:"Нижняя оценка ниже порога",net_edge_passed:"Эффект выше порога",
+  between_decisions:"Между решениями",zero_budget:"Рисковый бюджет исчерпан",
+  guard_only:"Только контроль риска",
+  initial_passive_position:"Начальная пассивная позиция",
+  unexpected_execution_bar:"Нарушена последовательность баров",unfunded_or_inapplicable:"Недостаточно средств или действие неприменимо"
+};
+const styles = [
+  ["factory","Фабрика","#71e4b7"],["passive_v3","Пассивный V3","#a9abfa"],
+  ["passive_guarded_v3","V3 с тем же стопом","#dd98dc"],
+  ["tau_reset","Фиксированный τ-reset","#f6bf7e"],["cash","Деньги","#73889e"]
+];
+function node(tag, value) {const n=document.createElement(tag); n.textContent=value; return n;}
+runs.forEach((run,i) => {
+  const s=run.summary;
+  const title=s.input.data_kind.startsWith("synthetic") ? "Синтетический контроль" : date(s.start_utc)+" — "+date(s.end_utc);
+  const option=node("option",title);option.value=i;el("dataset").append(option);
+});
+for (const [key,label,color] of styles) {
+  if (key !== "factory" && !runs.some(run=>key in run.summary.baseline_series))continue;
+  const wrap=node("span","");
+  const mark=node("i","");mark.className="swatch";mark.style.background=color;
+  wrap.append(mark,document.createTextNode(label));el("legend").append(wrap);
+}
+function plot(run) {
+  const canvas=el("chart"), width=canvas.clientWidth, height=canvas.clientHeight;
+  const scale=window.devicePixelRatio || 1;
+  canvas.width=width*scale; canvas.height=height*scale;
+  const ctx=canvas.getContext("2d");ctx.scale(scale,scale);
+  const series={...run.summary.baseline_series,factory:run.rows.map(x=>x.nav_usdc)};
+  const values=Object.values(series).flat();
+  const pad=Math.max(2,(Math.max(...values)-Math.min(...values))*.10);
+  const lo=Math.min(...values)-pad,hi=Math.max(...values)+pad;
+  const left=65,right=width-13,top=12,bottom=height-26;
+  const x=(i)=>left+(right-left)*i/(run.rows.length-1);
+  const y=(v)=>bottom-(bottom-top)*(v-lo)/(hi-lo);
+  ctx.font="12px system-ui";ctx.fillStyle="#a9bac9";ctx.textAlign="right";
+  for(let i=0;i<5;i++){
+    const v=lo+(hi-lo)*i/4,pos=y(v);
+    ctx.strokeStyle="#253343";ctx.beginPath();ctx.moveTo(left,pos);ctx.lineTo(right,pos);ctx.stroke();
+    ctx.fillText(integer.format(v),left-8,pos+4);
+  }
+  ctx.textAlign="center";
+  [0,0.5,1].forEach((a)=>{
+    const i=Math.round((run.rows.length-1)*a);
+    ctx.fillText(date(run.rows[i].timestamp_utc_unix).slice(5),x(i),height-4);
+  });
+  for (const [key,,color] of [...styles].reverse()) {
+    if (!series[key])continue;
+    ctx.strokeStyle=color;ctx.lineWidth=key==="factory"?2.8:1.35;
+    ctx.setLineDash(key==="cash"?[4,4]:[]);
+    ctx.beginPath();
+    series[key].forEach((v,i)=>{if(i===0)ctx.moveTo(x(i),y(v));else ctx.lineTo(x(i),y(v));});
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  run.rows.forEach((row,i)=>{
+    if(!row.switch)return;
+    ctx.fillStyle="#71e4b7";ctx.strokeStyle="#0b1118";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(x(i),y(row.nav_usdc),5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  });
+}
+function render() {
+  const run=runs[Number(el("dataset").value)], s=run.summary, isDemo=s.input.data_kind.startsWith("synthetic");
+  el("subtitle").textContent="WETH/USDC · "+(isDemo?"Синтетический контроль":"Исторический replay")+" · "+date(s.start_utc)+" — "+date(s.end_utc);
+  el("pnl").textContent=signed(s.factory.net_pnl_usdc)+" USDC";
+  el("dd").textContent=money(s.factory.drawdown_pct)+"%";
+  el("switches").textContent=s.switches;
+  el("reserve").textContent=integer.format(s.reserve_usd)+" USD";
+  const guard = s.benchmarks.passive_guarded_v3;
+  el("comparison").textContent="Пассивный V3 "+signed(s.benchmarks.passive_v3.net_pnl_usdc)+" USDC · Фиксированный τ-reset "+signed(s.benchmarks.tau_reset.net_pnl_usdc)+" USDC" + (guard ? " · V3 с тем же стопом "+signed(guard.net_pnl_usdc)+" USDC" : "");
+  el("events").replaceChildren();
+  const selected=run.rows.filter((row)=>{
+    const kind=el("filter").value;
+    if(kind==="all")return true;
+    if(kind==="fills")return row.fill_status==="filled";
+    return (row.fill_status||row.queued_order||row.scenario_count||row.decision_reason==="regime_unconfirmed");
+  });
+  if(!selected.length){
+    const row=node("tr","");const cell=node("td","Нет событий для этого фильтра.");cell.colSpan=5;row.append(cell);el("events").append(row);
+  }
+  for(const row of selected) {
+    const tr=node("tr","");tr.dataset.filled=row.fill_status==="filled";
+    const order=row.received_order || row.queued_order;
+    const action=order ? actions[order.proposal.action] : "Держать";
+    const scores=Object.entries(row.candidate_scores).map(([k,v])=>modes[k]+" "+signed(v.mean_net_usdc)+" / нижняя "+signed(v.lower_net_usdc)).join(" · ");
+    const reason=row.fill_status==="filled" ? (reasons[row.received_order.reason]||row.received_order.reason) : (row.fill_status && reasons[row.fill_status]) || reasons[row.decision_reason];
+    const label=row.fill_status==="filled" ? action+" · "+modes[row.mode] : action;
+    const regime=regimes[row.market.regime]+" · σ "+money(row.market.hourly_vol_bps)+" б.п.";
+    for(const value of [time(row.timestamp_utc_unix),regime,label,row.scenario_count||"—",[reason,scores].filter(Boolean).join(" · ")]) tr.append(node("td",value));
+    el("events").append(tr);
+  }
+  el("receipt").textContent="Fractal "+s.fractal_defi+" · SHA-256 журнала "+s.ledger_head_sha256;
+  plot(run);
+}
+el("dataset").addEventListener("change",render);
+el("filter").addEventListener("change",render);
+window.addEventListener("resize",render);
+render();
+</script>
+</body>
+</html>

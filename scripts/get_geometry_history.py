@@ -117,16 +117,31 @@ def read_rpc_blocks(bounds):
         seen.add((number, index))
         by_block.setdefault(number, []).append({**row, "logIndex": index})
     numbers = sorted(by_block)
-    blocks = []
-    for offset in range(0, len(numbers), 25):
-        batch = numbers[offset:offset + 25]
+    timestamp_by_block = {}
+    check_headers = []
+    for number in numbers:
+        timestamps = {int(event["blockTimestamp"], 16) for event in by_block[number]
+                      if event.get("blockTimestamp")}
+        if len(timestamps) == 1 and all(event.get("blockTimestamp") for event in by_block[number]):
+            timestamp_by_block[number] = timestamps.pop()
+        else:
+            check_headers.append(number)
+    if numbers:
+        check_headers = sorted(set(check_headers + [numbers[0], numbers[-1]]))
+
+    for offset in range(0, len(check_headers), 25):
+        batch = check_headers[offset:offset + 25]
         headers = rpc("eth_getBlockByNumber", [[hex(n), False] for n in batch])
         for number, header in zip(batch, headers, strict=True):
             events = by_block[number]
             if int(header["number"], 16) != number or any(e["blockHash"] != header["hash"] for e in events):
                 raise ValueError("Historical block hash disagrees with Swap log")
-            blocks.append({"header": {"timestamp": int(header["timestamp"], 16)}, "logs": events})
-    return blocks
+            timestamp = int(header["timestamp"], 16)
+            if number in timestamp_by_block and timestamp_by_block[number] != timestamp:
+                raise ValueError("RPC block timestamp disagrees with Swap log")
+            timestamp_by_block[number] = timestamp
+    return [{"header": {"timestamp": timestamp_by_block[number]}, "logs": by_block[number]}
+            for number in numbers]
 
 
 def choose_source(begin, end):

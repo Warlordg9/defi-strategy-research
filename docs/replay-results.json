@@ -1,0 +1,1558 @@
+{
+  "replay_commit": "c88287e7451dc60539de6b324d51da4f097f025a",
+  "run_url": "https://github.com/Warlordg9/defi-strategy-research/actions/runs/48673380435",
+  "periods": {
+    "february": {
+      "summary": {
+        "input": {
+          "kind": "public_historical",
+          "lp_sha256": "a2b6c3c1f1d15503fa1da6e5a02c16433fa875377b596e22805311d73a6cd3f2",
+          "basis_sha256": "55cfc58b79cb477913ab91307c5cbe3792ded5d8862682a93424520ebb5b3beb",
+          "execution_sha256": "90b542f3a78c9a23fe31512077434f70b6daeded2c78e3a283a86b2d82f5101d",
+          "execution": {
+            "execution_sha256": "90b542f3a78c9a23fe31512077434f70b6daeded2c78e3a283a86b2d82f5101d",
+            "basis_sha256": "55cfc58b79cb477913ab91307c5cbe3792ded5d8862682a93424520ebb5b3beb",
+            "a_execution": "Binance ETHUSDC hourly trade close",
+            "b_execution": null,
+            "b_valuation": null,
+            "b_funding_notional": null,
+            "volume": "Binance quote volume and Hyperliquid base volume valued at hourly close",
+            "raw_sha256": {
+              "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDC/1h/ETHUSDC-1h-2025-01.zip": "8d1533a1f63e1e19f52e96a8e441dc8bc724fd3020791f91ef62c9d7e81c1dc3",
+              "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDC/1h/ETHUSDC-1h-2025-02.zip": "4bdeb49889ff942799413fac2a89f8e1dcdd6a1c69bcf0fe0befd588cadd3019"
+            }
+          },
+          "lending_sha256": "a7b541a13140423def711850d407f1e9b6c82de40a6a3fdf453840e12bfa95da"
+        },
+        "window_start": 1738368000,
+        "window_end": 1740783600,
+        "width": 0.1,
+        "settings": {
+          "horizon": 12,
+          "min_samples": 12,
+          "scenario_lookback_hours": 1800,
+          "bootstrap_draws": 512,
+          "bootstrap_block": 3,
+          "alpha": 0.05,
+          "min_edge_usdc": 0.5,
+          "trend_strength": 1.65,
+          "max_basis_bps": 200,
+          "sleeve_stop_fraction": 0.85,
+          "wide_range_multiplier": 1.6
+        },
+        "factory_initial_route": "cash",
+        "first_mark_second_venue": false,
+        "factory": {
+          "final_nav_usdc": 10000,
+          "net_pnl_usdc": 0,
+          "return_pct": 0,
+          "annualized_return_pct": 0,
+          "daily_sharpe_rf_zero": null,
+          "drawdown_pct": 0,
+          "resets": 0,
+          "lp_fees_usdc": 0,
+          "swap_cost_usdc": 0,
+          "gas_usdc": 0,
+          "turnover_usdc": 0,
+          "funding_usdc": 0,
+          "execution_cost_usdc": 0,
+          "execution_mark_effect_usdc": 0,
+          "pnl_if_closed_usdc": 0,
+          "turnover_if_closed_usdc": 0,
+          "execution_cost_if_closed_usdc": 0,
+          "sleeve_drawdown_pct": 0,
+          "signal_fills": 0,
+          "isolated_liquidations": 0,
+          "modes": {
+            "cash": 672
+          },
+          "actions": {},
+          "decision_counts": {
+            "unconfirmed_regime": 18,
+            "waiting": 616,
+            "insufficient_sample": 1,
+            "insufficient_edge": 37
+          },
+          "first_entry_stress": null
+        },
+        "fixed_controls": {
+          "passive_v3": {
+            "final_nav_usdc": 9692.755843151019,
+            "net_pnl_usdc": -307.2441568489812,
+            "return_pct": -3.0724415684898143,
+            "annualized_return_pct": -33.46238461081005,
+            "daily_sharpe_rf_zero": -6.355780906339345,
+            "drawdown_pct": 3.4191370781292973,
+            "resets": 0,
+            "lp_fees_usdc": 4.045768999108925,
+            "swap_cost_usdc": 1.7518805536538045,
+            "gas_usdc": 3,
+            "turnover_usdc": 500.5373010439441,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 4.7518805536538045,
+            "execution_mark_effect_usdc": 1.565009994974857,
+            "pnl_if_closed_usdc": -312.6408390099332,
+            "turnover_if_closed_usdc": 1187.5175042999513,
+            "execution_cost_if_closed_usdc": 10.15631126504983,
+            "sleeve_drawdown_pct": 34.19137078129296,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "tau_reset": 672
+            },
+            "actions": {
+              "tau_reset": 1
+            },
+            "decision_counts": {
+              "static_hold": 672
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9513.368533331824,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 10022.248359560872,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "spot_perp": {
+            "final_nav_usdc": 9999.835862319791,
+            "net_pnl_usdc": -0.16413768020902353,
+            "return_pct": -0.001641376802086203,
+            "annualized_return_pct": -0.021426286642556303,
+            "daily_sharpe_rf_zero": -0.6448931027808322,
+            "drawdown_pct": 0.020507817194093114,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0.759558924559615,
+            "gas_usdc": 0,
+            "turnover_usdc": 799.3698922280214,
+            "funding_usdc": 0.6227391235026861,
+            "execution_cost_usdc": 0.759558924559615,
+            "execution_mark_effect_usdc": -0.08010298276148631,
+            "pnl_if_closed_usdc": -0.6975475561157509,
+            "turnover_if_closed_usdc": 1335.7108612565664,
+            "execution_cost_if_closed_usdc": 1.2691075773041491,
+            "sleeve_drawdown_pct": 0.20492602962631778,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "spot_perp": 672
+            },
+            "actions": {
+              "spot_perp": 1
+            },
+            "decision_counts": {
+              "static_hold": 672
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9987.041973342944,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 9962.945253421909,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "cash": {
+            "final_nav_usdc": 10000,
+            "net_pnl_usdc": 0,
+            "return_pct": 0,
+            "annualized_return_pct": 0,
+            "daily_sharpe_rf_zero": null,
+            "drawdown_pct": 0,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0,
+            "gas_usdc": 0,
+            "turnover_usdc": 0,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 0,
+            "execution_mark_effect_usdc": 0,
+            "pnl_if_closed_usdc": 0,
+            "turnover_if_closed_usdc": 0,
+            "execution_cost_if_closed_usdc": 0,
+            "sleeve_drawdown_pct": 0,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "cash": 672
+            },
+            "actions": {},
+            "decision_counts": {
+              "static_hold": 672
+            },
+            "first_entry_stress": null
+          },
+          "fixed_tau_reset": {
+            "final_nav_usdc": 9750.604146263267,
+            "net_pnl_usdc": -249.39585373673253,
+            "return_pct": -2.4939585373673245,
+            "annualized_return_pct": -28.087396723355962,
+            "daily_sharpe_rf_zero": -6.391847029485478,
+            "drawdown_pct": 2.7093879233860196,
+            "resets": 5,
+            "lp_fees_usdc": 117.20125192212134,
+            "swap_cost_usdc": 19.976081889037914,
+            "gas_usdc": 33,
+            "turnover_usdc": 5707.451968296547,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 52.97608188903792,
+            "execution_mark_effect_usdc": 0.24107319689415618,
+            "pnl_if_closed_usdc": -253.27896490288003,
+            "turnover_if_closed_usdc": 5960.585194846834,
+            "execution_cost_if_closed_usdc": 56.86204818196393,
+            "sleeve_drawdown_pct": 27.093879233860275,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "tau_reset": 672
+            },
+            "actions": {
+              "tau_reset": 1,
+              "recenter_lp": 5
+            },
+            "decision_counts": {
+              "static_hold": 667,
+              "fixed_boundary_reset": 5
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9513.368533331824,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 10022.248359560872,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "aave_usdc_unlevered": {
+            "gross_interest_usdc": 3.4537855044731725,
+            "net_pnl_usdc": 0.4434241479598313,
+            "pnl_if_closed_usdc": -2.5565758520401687,
+            "modeled_deposit_and_exit_cost_usdc": 6
+          }
+        },
+        "ledger_head_sha256": "69cefe0a75fcdbe2d097ef0971a740f280d8077ef30ea381b6a375e02d1f7c7a",
+        "upstream_tau_reference": {
+          "implementation": "fractal-defi 1.4.0 TauResetStrategy",
+          "tau": 90,
+          "sleeve_mark_pnl_usdc": -196.41926525679048,
+          "timing_and_costs": "upstream defaults; diagnostic reference outside the matched controls"
+        }
+      },
+      "folds": [
+        {
+          "start": 1738368000,
+          "end": 1738796400,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": -232.31074060801257,
+              "sleeve_drawdown_pct": 23.231074060801316,
+              "turnover_if_closed_usdc": 1268.1297455462338,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -216.26588498181263,
+              "sleeve_drawdown_pct": 21.62658849818119,
+              "turnover_if_closed_usdc": 2644.54565020559,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.5321702253095282,
+              "sleeve_drawdown_pct": 0.23552125107701993,
+              "turnover_if_closed_usdc": 1467.617324358347,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1738800000,
+          "end": 1739228400,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": -20.747992711032566,
+              "sleeve_drawdown_pct": 5.838644338610132,
+              "turnover_if_closed_usdc": 1210.6513655294134,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -20.747992711032566,
+              "sleeve_drawdown_pct": 5.838644338610132,
+              "turnover_if_closed_usdc": 1210.6513655294134,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.4364734231276088,
+              "sleeve_drawdown_pct": 0.1436473423127027,
+              "turnover_if_closed_usdc": 1561.1215635046747,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1739232000,
+          "end": 1739660400,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": 10.707147510656796,
+              "sleeve_drawdown_pct": 2.3984974889549093,
+              "turnover_if_closed_usdc": 933.1299768259915,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": 10.707147510656796,
+              "sleeve_drawdown_pct": 2.3984974889549093,
+              "turnover_if_closed_usdc": 933.1299768259915,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.4661642083374318,
+              "sleeve_drawdown_pct": 0.14661642083367843,
+              "turnover_if_closed_usdc": 1608.3452434986907,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1739664000,
+          "end": 1740092400,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": 7.057735233875064,
+              "sleeve_drawdown_pct": 3.036755397286728,
+              "turnover_if_closed_usdc": 920.328181662001,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": 7.057735233875064,
+              "sleeve_drawdown_pct": 3.036755397286728,
+              "turnover_if_closed_usdc": 920.328181662001,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.527445296964288,
+              "sleeve_drawdown_pct": 0.15274452969643582,
+              "turnover_if_closed_usdc": 1608.753216480878,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1740096000,
+          "end": 1740524400,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": -54.337370785155144,
+              "sleeve_drawdown_pct": 11.38442227141213,
+              "turnover_if_closed_usdc": 1376.3771829818484,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -80.76958181510417,
+              "sleeve_drawdown_pct": 11.482961564815453,
+              "turnover_if_closed_usdc": 2118.184177439893,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.7571529641554662,
+              "sleeve_drawdown_pct": 0.17571529641556838,
+              "turnover_if_closed_usdc": 1531.0151213859453,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            }
+          }
+        }
+      ]
+    },
+    "october": {
+      "summary": {
+        "input": {
+          "kind": "public_historical",
+          "lp_sha256": "4242e304163977e511a1b36859968d68910ba87e23de334a98af7324012dbe32",
+          "basis_sha256": "7e15eaec5b2e6eab141ad57dc7b7e71daf836a6cd3f61d46c2a58eb0a01293b7",
+          "execution_sha256": "ebc43d24702f4f43f1b0facd3747efe16c47b7da97ffa39310e7686d387711ef",
+          "execution": {
+            "execution_sha256": "ebc43d24702f4f43f1b0facd3747efe16c47b7da97ffa39310e7686d387711ef",
+            "basis_sha256": "7e15eaec5b2e6eab141ad57dc7b7e71daf836a6cd3f61d46c2a58eb0a01293b7",
+            "a_execution": "Binance ETHUSDC hourly trade close",
+            "b_execution": "Hyperliquid ETH hourly trade close",
+            "b_valuation": "trade-close proxy",
+            "b_funding_notional": "Binance ETHUSDC spot proxy",
+            "volume": "Binance quote volume and Hyperliquid base volume valued at hourly close",
+            "raw_sha256": {
+              "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDC/1h/ETHUSDC-1h-2026-10.zip": "63634122be5abcc60f38f54ab8955cc9741714ebe0adf3416273cab33a37de6c",
+              "hyperliquid:ETH:candleSnapshot": "0e710a1beee2b9e69ab15a2a5d8eac16cc044baf3305211a11b63aaf8f82b875"
+            }
+          },
+          "lending_sha256": "e579488eac2938ba79c4bf634162fbdfa5d72a8e1b7b2e563a50b0c272fd1115"
+        },
+        "window_start": 1792195200,
+        "window_end": 1793487600,
+        "width": 0.1,
+        "settings": {
+          "horizon": 12,
+          "min_samples": 12,
+          "scenario_lookback_hours": 1800,
+          "bootstrap_draws": 512,
+          "bootstrap_block": 3,
+          "alpha": 0.05,
+          "min_edge_usdc": 0.5,
+          "trend_strength": 1.65,
+          "max_basis_bps": 200,
+          "sleeve_stop_fraction": 0.85,
+          "wide_range_multiplier": 1.6
+        },
+        "factory_initial_route": "cash",
+        "first_mark_second_venue": true,
+        "factory": {
+          "final_nav_usdc": 10000,
+          "net_pnl_usdc": 0,
+          "return_pct": 0,
+          "annualized_return_pct": 0,
+          "daily_sharpe_rf_zero": null,
+          "drawdown_pct": 0,
+          "resets": 0,
+          "lp_fees_usdc": 0,
+          "swap_cost_usdc": 0,
+          "gas_usdc": 0,
+          "turnover_usdc": 0,
+          "funding_usdc": 0,
+          "execution_cost_usdc": 0,
+          "execution_mark_effect_usdc": 0,
+          "pnl_if_closed_usdc": 0,
+          "turnover_if_closed_usdc": 0,
+          "execution_cost_if_closed_usdc": 0,
+          "sleeve_drawdown_pct": 0,
+          "signal_fills": 0,
+          "isolated_liquidations": 0,
+          "modes": {
+            "cash": 360
+          },
+          "actions": {},
+          "decision_counts": {
+            "unconfirmed_regime": 7,
+            "waiting": 330,
+            "insufficient_edge": 21,
+            "insufficient_sample": 2
+          },
+          "first_entry_stress": null
+        },
+        "fixed_controls": {
+          "passive_v3": {
+            "final_nav_usdc": 9998.812299716792,
+            "net_pnl_usdc": -1.1877002832079597,
+            "return_pct": -0.011877002832083594,
+            "annualized_return_pct": -0.28940971470562404,
+            "daily_sharpe_rf_zero": -0.9639471877940319,
+            "drawdown_pct": 0.6326043011769644,
+            "resets": 0,
+            "lp_fees_usdc": 49.47330417148336,
+            "swap_cost_usdc": 1.7378323150076576,
+            "gas_usdc": 3,
+            "turnover_usdc": 496.52351857361646,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 4.737832315007657,
+            "execution_mark_effect_usdc": 0.6340870451238549,
+            "pnl_if_closed_usdc": -5.213391564806443,
+            "turnover_if_closed_usdc": 1284.1814178780705,
+            "execution_cost_if_closed_usdc": 10.494634962573247,
+            "sleeve_drawdown_pct": 6.127064330873111,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "tau_reset": 360
+            },
+            "actions": {
+              "tau_reset": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9512.261452255312,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 10021.041460429187,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "spot_perp": {
+            "final_nav_usdc": 9999.898761047041,
+            "net_pnl_usdc": -0.10123895295873808,
+            "return_pct": -0.0010123895295865992,
+            "annualized_return_pct": -0.024700506503316788,
+            "daily_sharpe_rf_zero": 0.4571882572571674,
+            "drawdown_pct": 0.008957744005133605,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0.7594983241093185,
+            "gas_usdc": 0,
+            "turnover_usdc": 799.2833201561693,
+            "funding_usdc": 0.6787103319220295,
+            "execution_cost_usdc": 0.7594983241093185,
+            "execution_mark_effect_usdc": -0.07987263855890814,
+            "pnl_if_closed_usdc": -0.8817129967246728,
+            "turnover_if_closed_usdc": 1542.5858104905783,
+            "execution_cost_if_closed_usdc": 1.4656711718487652,
+            "sleeve_drawdown_pct": 0.10399557320439623,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "spot_perp": 360
+            },
+            "actions": {
+              "spot_perp": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9987.001488852655,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 9962.996822893845,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "long_a_short_b": {
+            "final_nav_usdc": 9999.685771455202,
+            "net_pnl_usdc": -0.3142285447975155,
+            "return_pct": -0.003142285447976789,
+            "annualized_return_pct": -0.07664708189351055,
+            "daily_sharpe_rf_zero": -3.7881458126278207,
+            "drawdown_pct": 0.007057503723173486,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0.47974385969779537,
+            "gas_usdc": 0,
+            "turnover_usdc": 639.6432281397076,
+            "funding_usdc": 0.24984724455074983,
+            "execution_cost_usdc": 0.47974385969779537,
+            "execution_mark_effect_usdc": -0.12792865989593888,
+            "pnl_if_closed_usdc": -0.8795067076316627,
+            "turnover_if_closed_usdc": 1234.6501440343486,
+            "execution_cost_if_closed_usdc": 0.9260206518768062,
+            "sleeve_drawdown_pct": 0.08795067076319274,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "long_a_short_b": 360
+            },
+            "actions": {
+              "long_a_short_b": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9980.381289580975,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 9941.645812741739,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "long_b_short_a": {
+            "final_nav_usdc": 9999.098870605734,
+            "net_pnl_usdc": -0.9011293942658085,
+            "return_pct": -0.009011293942662313,
+            "annualized_return_pct": -0.21965392742143708,
+            "daily_sharpe_rf_zero": -4.982619904170131,
+            "drawdown_pct": 0.01020697281873817,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0.47975675957394104,
+            "gas_usdc": 0,
+            "turnover_usdc": 639.6433708199157,
+            "funding_usdc": -0.24984724455074983,
+            "execution_cost_usdc": 0.47975675957394104,
+            "execution_mark_effect_usdc": -0.1279286598958761,
+            "pnl_if_closed_usdc": -1.4663955630312557,
+            "turnover_if_closed_usdc": 1234.650161473041,
+            "execution_cost_if_closed_usdc": 0.9260215576847494,
+            "sleeve_drawdown_pct": 0.14663955630310754,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "long_b_short_a": 360
+            },
+            "actions": {
+              "long_b_short_a": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9980.024754511172,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 9942.003035412832,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "cash": {
+            "final_nav_usdc": 10000,
+            "net_pnl_usdc": 0,
+            "return_pct": 0,
+            "annualized_return_pct": 0,
+            "daily_sharpe_rf_zero": null,
+            "drawdown_pct": 0,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0,
+            "gas_usdc": 0,
+            "turnover_usdc": 0,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 0,
+            "execution_mark_effect_usdc": 0,
+            "pnl_if_closed_usdc": 0,
+            "turnover_if_closed_usdc": 0,
+            "execution_cost_if_closed_usdc": 0,
+            "sleeve_drawdown_pct": 0,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "cash": 360
+            },
+            "actions": {},
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": null
+          },
+          "fixed_tau_reset": {
+            "final_nav_usdc": 9998.812299716792,
+            "net_pnl_usdc": -1.1877002832079597,
+            "return_pct": -0.011877002832083594,
+            "annualized_return_pct": -0.28940971470562404,
+            "daily_sharpe_rf_zero": -0.9639471877940319,
+            "drawdown_pct": 0.6326043011769644,
+            "resets": 0,
+            "lp_fees_usdc": 49.47330417148336,
+            "swap_cost_usdc": 1.7378323150076576,
+            "gas_usdc": 3,
+            "turnover_usdc": 496.52351857361646,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 4.737832315007657,
+            "execution_mark_effect_usdc": 0.6340870451238549,
+            "pnl_if_closed_usdc": -5.213391564806443,
+            "turnover_if_closed_usdc": 1284.1814178780705,
+            "execution_cost_if_closed_usdc": 10.494634962573247,
+            "sleeve_drawdown_pct": 6.127064330873111,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "tau_reset": 360
+            },
+            "actions": {
+              "tau_reset": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9512.261452255312,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 10021.041460429187,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "aave_usdc_unlevered": {
+            "gross_interest_usdc": 1.7698112721646897,
+            "net_pnl_usdc": -1.2354981616518899,
+            "pnl_if_closed_usdc": -4.23549816165189,
+            "modeled_deposit_and_exit_cost_usdc": 6
+          }
+        },
+        "ledger_head_sha256": "233b6df7a32b5c775940a516beb419cde68fa0c5bdd1345b70933703f3913a67",
+        "upstream_tau_reference": {
+          "implementation": "fractal-defi 1.4.0 TauResetStrategy",
+          "tau": 90,
+          "sleeve_mark_pnl_usdc": -27.706096008641794,
+          "timing_and_costs": "upstream defaults; diagnostic reference outside the matched controls"
+        }
+      },
+      "folds": [
+        {
+          "start": 1792195200,
+          "end": 1792623600,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": 10.112650646682596,
+              "sleeve_drawdown_pct": 2.2431530524979593,
+              "turnover_if_closed_usdc": 854.8544568761833,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": 10.112650646682596,
+              "sleeve_drawdown_pct": 2.2431530524979593,
+              "turnover_if_closed_usdc": 854.8544568761833,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.3030431195729761,
+              "sleeve_drawdown_pct": 0.13030431195734105,
+              "turnover_if_closed_usdc": 1618.7720225740504,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "long_a_short_b_same_stop": {
+              "pnl_if_closed_usdc": -1.1854666465405899,
+              "sleeve_drawdown_pct": 0.11854666465412889,
+              "turnover_if_closed_usdc": 1295.6670744942614,
+              "signal_fills": 0
+            },
+            "long_b_short_a_same_stop": {
+              "pnl_if_closed_usdc": -1.276369634524599,
+              "sleeve_drawdown_pct": 0.1276369634525265,
+              "turnover_if_closed_usdc": 1295.6670845347205,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1792627200,
+          "end": 1793055600,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": -49.80969398634261,
+              "sleeve_drawdown_pct": 4.980969398634305,
+              "turnover_if_closed_usdc": 1289.9330250722812,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -49.80969398634261,
+              "sleeve_drawdown_pct": 4.980969398634305,
+              "turnover_if_closed_usdc": 1289.9330250722812,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.4330442883911019,
+              "sleeve_drawdown_pct": 0.14330442883915273,
+              "turnover_if_closed_usdc": 1546.2654349125182,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "long_a_short_b_same_stop": {
+              "pnl_if_closed_usdc": -1.1103450910286483,
+              "sleeve_drawdown_pct": 0.111034509102792,
+              "turnover_if_closed_usdc": 1237.9755956328345,
+              "signal_fills": 0
+            },
+            "long_b_short_a_same_stop": {
+              "pnl_if_closed_usdc": -1.2418702264003514,
+              "sleeve_drawdown_pct": 0.12418702264000991,
+              "turnover_if_closed_usdc": 1237.9755568135868,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1793059200,
+          "end": 1793487600,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": 3.859958260516578,
+              "sleeve_drawdown_pct": 3.870624560008906,
+              "turnover_if_closed_usdc": 1115.5028194013385,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -5.071138092207548,
+              "sleeve_drawdown_pct": 4.689396445103988,
+              "turnover_if_closed_usdc": 2114.8982437409936,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.508891806124666,
+              "sleeve_drawdown_pct": 0.15088918061253453,
+              "turnover_if_closed_usdc": 1574.3373916588002,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "long_a_short_b_same_stop": {
+              "pnl_if_closed_usdc": -1.019099759940218,
+              "sleeve_drawdown_pct": 0.10190997599404117,
+              "turnover_if_closed_usdc": 1259.863968735474,
+              "signal_fills": 0
+            },
+            "long_b_short_a_same_stop": {
+              "pnl_if_closed_usdc": -1.3747189540135878,
+              "sleeve_drawdown_pct": 0.13747189540133098,
+              "turnover_if_closed_usdc": 1259.8640161143153,
+              "signal_fills": 0
+            }
+          }
+        }
+      ]
+    },
+    "november": {
+      "summary": {
+        "input": {
+          "kind": "public_historical",
+          "lp_sha256": "ea6ec579ac56b6223076fe44c9d258592c61daa51141aca6f1d3a1d87d1335de",
+          "basis_sha256": "1f60b3ea623f96481e2dc111efd0b56cd72f96fb883fed161ce78e24b1f80483",
+          "execution_sha256": "1f4dd8b14f89b1dda7d8825776af536a44eb6f02877654f5477a628b40023ad7",
+          "execution": {
+            "execution_sha256": "1f4dd8b14f89b1dda7d8825776af536a44eb6f02877654f5477a628b40023ad7",
+            "basis_sha256": "1f60b3ea623f96481e2dc111efd0b56cd72f96fb883fed161ce78e24b1f80483",
+            "a_execution": "Binance ETHUSDC hourly trade close",
+            "b_execution": "Hyperliquid ETH hourly trade close",
+            "b_valuation": "trade-close proxy",
+            "b_funding_notional": "Binance ETHUSDC spot proxy",
+            "volume": "Binance quote volume and Hyperliquid base volume valued at hourly close",
+            "raw_sha256": {
+              "https://data.binance.vision/data/futures/um/monthly/klines/ETHUSDC/1h/ETHUSDC-1h-2026-11.zip": "c7acc151db9f0b94aaec941f3b0a643f8046c799db3e7fc20797365cc85f49be",
+              "hyperliquid:ETH:candleSnapshot": "54abd939af5eb72b433748606f21dbd82a188e5d1aaad6915470843f4715e4c9"
+            }
+          },
+          "lending_sha256": "cb1456c5c4d21c81c65e4b78e975a8542ce6dfd8fcedbbbfc32490b63060c380"
+        },
+        "window_start": 1794787200,
+        "window_end": 1796079600,
+        "width": 0.1,
+        "settings": {
+          "horizon": 12,
+          "min_samples": 12,
+          "scenario_lookback_hours": 1800,
+          "bootstrap_draws": 512,
+          "bootstrap_block": 3,
+          "alpha": 0.05,
+          "min_edge_usdc": 0.5,
+          "trend_strength": 1.65,
+          "max_basis_bps": 200,
+          "sleeve_stop_fraction": 0.85,
+          "wide_range_multiplier": 1.6
+        },
+        "factory_initial_route": "cash",
+        "first_mark_second_venue": true,
+        "factory": {
+          "final_nav_usdc": 10000,
+          "net_pnl_usdc": 0,
+          "return_pct": 0,
+          "annualized_return_pct": 0,
+          "daily_sharpe_rf_zero": null,
+          "drawdown_pct": 0,
+          "resets": 0,
+          "lp_fees_usdc": 0,
+          "swap_cost_usdc": 0,
+          "gas_usdc": 0,
+          "turnover_usdc": 0,
+          "funding_usdc": 0,
+          "execution_cost_usdc": 0,
+          "execution_mark_effect_usdc": 0,
+          "pnl_if_closed_usdc": 0,
+          "turnover_if_closed_usdc": 0,
+          "execution_cost_if_closed_usdc": 0,
+          "sleeve_drawdown_pct": 0,
+          "signal_fills": 0,
+          "isolated_liquidations": 0,
+          "modes": {
+            "cash": 360
+          },
+          "actions": {},
+          "decision_counts": {
+            "insufficient_sample": 4,
+            "waiting": 330,
+            "unconfirmed_regime": 7,
+            "insufficient_edge": 19
+          },
+          "first_entry_stress": null
+        },
+        "fixed_controls": {
+          "passive_v3": {
+            "final_nav_usdc": 9955.655458445033,
+            "net_pnl_usdc": -44.34454155496678,
+            "return_pct": -0.4434454155496703,
+            "annualized_return_pct": -10.277288084328495,
+            "daily_sharpe_rf_zero": -2.895754855653608,
+            "drawdown_pct": 1.1804041836575685,
+            "resets": 0,
+            "lp_fees_usdc": 31.26610984868185,
+            "swap_cost_usdc": 1.75422224342465,
+            "gas_usdc": 3,
+            "turnover_usdc": 501.2063552641857,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 4.75422224342465,
+            "execution_mark_effect_usdc": 0.5911280508309602,
+            "pnl_if_closed_usdc": -52.591816534273676,
+            "turnover_if_closed_usdc": 1421.8353526153849,
+            "execution_cost_if_closed_usdc": 10.976423734153848,
+            "sleeve_drawdown_pct": 11.800633453364217,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "tau_reset": 360
+            },
+            "actions": {
+              "tau_reset": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9511.944463891748,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 10021.526529414181,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "spot_perp": {
+            "final_nav_usdc": 9999.292678569904,
+            "net_pnl_usdc": -0.7073214300962718,
+            "return_pct": -0.007073214300967745,
+            "annualized_return_pct": -0.17245154537965934,
+            "daily_sharpe_rf_zero": -4.265191719974892,
+            "drawdown_pct": 0.010897654667807455,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0.7594785280046394,
+            "gas_usdc": 0,
+            "turnover_usdc": 799.2550400066277,
+            "funding_usdc": 0.18865571648258678,
+            "execution_cost_usdc": 0.7594785280046394,
+            "execution_mark_effect_usdc": -0.10817532440553213,
+            "pnl_if_closed_usdc": -1.430978813641559,
+            "turnover_if_closed_usdc": 1521.6494687799598,
+            "execution_cost_if_closed_usdc": 1.4457760107077935,
+            "sleeve_drawdown_pct": 0.1430978813642514,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "spot_perp": 360
+            },
+            "actions": {
+              "spot_perp": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9986.973216549342,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 9962.968526690782,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "long_a_short_b": {
+            "final_nav_usdc": 9999.394690706666,
+            "net_pnl_usdc": -0.6053092933343578,
+            "return_pct": -0.0060530929333446615,
+            "annualized_return_pct": -0.14759764979259682,
+            "daily_sharpe_rf_zero": -3.5196545324601027,
+            "drawdown_pct": 0.011925915576938007,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0.47992764699520274,
+            "gas_usdc": 0,
+            "turnover_usdc": 639.9057814217182,
+            "funding_usdc": 0.2154091674423098,
+            "execution_cost_usdc": 0.47992764699520274,
+            "execution_mark_effect_usdc": -0.10530344526816782,
+            "pnl_if_closed_usdc": -1.1831660976604326,
+            "turnover_if_closed_usdc": 1218.759751591801,
+            "execution_cost_if_closed_usdc": 0.9140906597819449,
+            "sleeve_drawdown_pct": 0.11925915576933566,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "long_a_short_b": 360
+            },
+            "actions": {
+              "long_a_short_b": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9980.252657699712,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 9941.785391236564,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "long_b_short_a": {
+            "final_nav_usdc": 9999.389478852863,
+            "net_pnl_usdc": -0.6105211471367511,
+            "return_pct": -0.0061052114713633365,
+            "annualized_return_pct": -0.14886759224381763,
+            "daily_sharpe_rf_zero": -4.692468071522085,
+            "drawdown_pct": 0.006945615807052441,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0.47994047337112955,
+            "gas_usdc": 0,
+            "turnover_usdc": 639.9058191016136,
+            "funding_usdc": -0.2154091674423098,
+            "execution_cost_usdc": 0.47994047337112955,
+            "execution_mark_effect_usdc": -0.1506588748364951,
+            "pnl_if_closed_usdc": -1.1325202521002211,
+            "turnover_if_closed_usdc": 1218.7596552987352,
+            "execution_cost_if_closed_usdc": 0.9140918086000871,
+            "sleeve_drawdown_pct": 0.11325202520997557,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "long_b_short_a": 360
+            },
+            "actions": {
+              "long_b_short_a": 1
+            },
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9980.13580318123,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 9941.811652287204,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "cash": {
+            "final_nav_usdc": 10000,
+            "net_pnl_usdc": 0,
+            "return_pct": 0,
+            "annualized_return_pct": 0,
+            "daily_sharpe_rf_zero": null,
+            "drawdown_pct": 0,
+            "resets": 0,
+            "lp_fees_usdc": 0,
+            "swap_cost_usdc": 0,
+            "gas_usdc": 0,
+            "turnover_usdc": 0,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 0,
+            "execution_mark_effect_usdc": 0,
+            "pnl_if_closed_usdc": 0,
+            "turnover_if_closed_usdc": 0,
+            "execution_cost_if_closed_usdc": 0,
+            "sleeve_drawdown_pct": 0,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "cash": 360
+            },
+            "actions": {},
+            "decision_counts": {
+              "static_hold": 360
+            },
+            "first_entry_stress": null
+          },
+          "fixed_tau_reset": {
+            "final_nav_usdc": 9961.492738711766,
+            "net_pnl_usdc": -38.507261288234076,
+            "return_pct": -0.3850726128823423,
+            "annualized_return_pct": -8.984774911130211,
+            "daily_sharpe_rf_zero": -2.830828048889827,
+            "drawdown_pct": 1.0396793157710804,
+            "resets": 1,
+            "lp_fees_usdc": 52.755904374046594,
+            "swap_cost_usdc": 6.547652116731372,
+            "gas_usdc": 9,
+            "turnover_usdc": 1870.757747637535,
+            "funding_usdc": 0,
+            "execution_cost_usdc": 15.54765211673137,
+            "execution_mark_effect_usdc": 0.14863984748151893,
+            "pnl_if_closed_usdc": -43.91643889624356,
+            "turnover_if_closed_usdc": 2293.445480689281,
+            "execution_cost_if_closed_usdc": 20.027059182412483,
+            "sleeve_drawdown_pct": 10.393791113517658,
+            "signal_fills": 0,
+            "isolated_liquidations": 0,
+            "modes": {
+              "tau_reset": 360
+            },
+            "actions": {
+              "tau_reset": 1,
+              "recenter_lp": 1
+            },
+            "decision_counts": {
+              "static_hold": 359,
+              "fixed_boundary_reset": 1
+            },
+            "first_entry_stress": {
+              "eth_down_50": {
+                "equity_usdc": 9511.944463891748,
+                "isolated_liquidations": 0
+              },
+              "eth_up_50": {
+                "equity_usdc": 10021.526529414181,
+                "isolated_liquidations": 0
+              },
+              "sleeve_lost_expected_reserve": {
+                "equity_usdc": 8550,
+                "floor_breached": false
+              },
+              "sleeve_and_reserve_common_failure": {
+                "equity_usdc": 6480,
+                "floor_breached": true
+              }
+            }
+          },
+          "aave_usdc_unlevered": {
+            "gross_interest_usdc": 1.3514727697501172,
+            "net_pnl_usdc": -1.6525816485590212,
+            "pnl_if_closed_usdc": -4.652581648559021,
+            "modeled_deposit_and_exit_cost_usdc": 6
+          }
+        },
+        "ledger_head_sha256": "e193c28c339f50e8a70b6cdb1ae63593dff150562057c49b973dacfea6d80831",
+        "upstream_tau_reference": {
+          "implementation": "fractal-defi 1.4.0 TauResetStrategy",
+          "tau": 90,
+          "sleeve_mark_pnl_usdc": -41.56579603334103,
+          "timing_and_costs": "upstream defaults; diagnostic reference outside the matched controls"
+        }
+      },
+      "folds": [
+        {
+          "start": 1794787200,
+          "end": 1795215600,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": -91.53076079086713,
+              "sleeve_drawdown_pct": 9.564974479466336,
+              "turnover_if_closed_usdc": 1400.683800977505,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -91.51001004560749,
+              "sleeve_drawdown_pct": 9.336487802574378,
+              "turnover_if_closed_usdc": 2386.429242119665,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.4689304535768315,
+              "sleeve_drawdown_pct": 0.14689304535773218,
+              "turnover_if_closed_usdc": 1504.2707601219595,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "long_a_short_b_same_stop": {
+              "pnl_if_closed_usdc": -1.5790042475164228,
+              "sleeve_drawdown_pct": 0.1579004247517113,
+              "turnover_if_closed_usdc": 1205.0519933711294,
+              "signal_fills": 0
+            },
+            "long_b_short_a_same_stop": {
+              "pnl_if_closed_usdc": -0.7106613434116298,
+              "sleeve_drawdown_pct": 0.07106613434119113,
+              "turnover_if_closed_usdc": 1205.0518007849978,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1795219200,
+          "end": 1795647600,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": 32.61553672457194,
+              "sleeve_drawdown_pct": 2.2398305097034,
+              "turnover_if_closed_usdc": 827.4200646255902,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -1.247404022316914,
+              "sleeve_drawdown_pct": 6.066664109072361,
+              "turnover_if_closed_usdc": 1833.7618752947355,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.7007081038718752,
+              "sleeve_drawdown_pct": 0.17007081038714622,
+              "turnover_if_closed_usdc": 1630.395644450482,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "long_a_short_b_same_stop": {
+              "pnl_if_closed_usdc": -1.0420392423548037,
+              "sleeve_drawdown_pct": 0.10420392423550195,
+              "turnover_if_closed_usdc": 1304.1789959923544,
+              "signal_fills": 0
+            },
+            "long_b_short_a_same_stop": {
+              "pnl_if_closed_usdc": -1.4360045334633469,
+              "sleeve_drawdown_pct": 0.14360045334633753,
+              "turnover_if_closed_usdc": 1304.179102534065,
+              "signal_fills": 0
+            }
+          }
+        },
+        {
+          "start": 1795651200,
+          "end": 1796079600,
+          "width": 0.1,
+          "results": {
+            "factory": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "point_estimate": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "lp_same_stop": {
+              "pnl_if_closed_usdc": -9.29279095025413,
+              "sleeve_drawdown_pct": 3.5112857870044922,
+              "turnover_if_closed_usdc": 1082.3388392319348,
+              "signal_fills": 0
+            },
+            "tau_reset_same_stop": {
+              "pnl_if_closed_usdc": -9.29279095025413,
+              "sleeve_drawdown_pct": 3.5112857870044922,
+              "turnover_if_closed_usdc": 1082.3388392319348,
+              "signal_fills": 0
+            },
+            "spot_perp_same_stop": {
+              "pnl_if_closed_usdc": -1.6122546594724554,
+              "sleeve_drawdown_pct": 0.16122546594731224,
+              "turnover_if_closed_usdc": 1583.0742099066229,
+              "signal_fills": 0
+            },
+            "cash": {
+              "pnl_if_closed_usdc": 0,
+              "sleeve_drawdown_pct": 0,
+              "turnover_if_closed_usdc": 0,
+              "signal_fills": 0
+            },
+            "long_a_short_b_same_stop": {
+              "pnl_if_closed_usdc": -0.897557039059393,
+              "sleeve_drawdown_pct": 0.0897557039058583,
+              "turnover_if_closed_usdc": 1267.1916674035108,
+              "signal_fills": 0
+            },
+            "long_b_short_a_same_stop": {
+              "pnl_if_closed_usdc": -1.5101850733590254,
+              "sleeve_drawdown_pct": 0.15101850733592048,
+              "turnover_if_closed_usdc": 1267.1916885867959,
+              "signal_fills": 0
+            }
+          }
+        }
+      ]
+    }
+  }
+}

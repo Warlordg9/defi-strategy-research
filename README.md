@@ -4,7 +4,8 @@
 
 ## Материалы для проверки
 
-- [Whitepaper и результаты](docs/whitepaper.md)
+- [Whitepaper в PDF](docs/DeFi_Strategy_Factory_Whitepaper.pdf) · [Текст работы](docs/whitepaper.md)
+- [Итоговые метрики и происхождение данных](docs/replay-results.json)
 - [Как воспроизвести результаты и собрать материалы для сдачи](docs/deliverables.md)
 - [Проверки GitHub Actions](https://github.com/Warlordg9/defi-strategy-research/actions/workflows/course-submission.yml)
 

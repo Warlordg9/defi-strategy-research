@@ -1,0 +1,36 @@
+name: Course basis data
+
+on:
+  push:
+    branches: [15-course-strategies]
+    paths:
+      - 'scripts/get_course_basis_history.py'
+      - '.github/workflows/course-basis-data.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  public-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: strategy-factory-february
+          path: runs/factory-feb
+          run-id: 48668175900
+          github-token: ${{ github.token }}
+      - run: python scripts/get_course_basis_history.py --history runs/factory-feb/combined.csv --allow-missing-second
+      - run: cp runs/factory-feb/combined.csv runs/course-basis/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: course-basis-history
+          path: runs/course-basis/

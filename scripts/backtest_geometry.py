@@ -68,9 +68,43 @@ def drawdown(values):
     return 100 * maximum
 
 
-def backtest(bars, signal, policy, start=WINDOW + 1, gas_multiplier=1, journal=None):
+def mark_position(entity, reference):
+    return entity.internal_state.cash + entity.stable_amount + entity.volatile_amount * reference
+
+
+def observe_pool(entity, bar):
+    cash_before = entity.internal_state.cash
+    entity.update_state(UniswapV3LPGlobalState(
+        price=bar.pool, tvl=0, volume=bar.volume, fees=bar.fees, liquidity=bar.liquidity,
+    ))
+    return entity.internal_state.cash - cash_before
+
+
+def reset_position(entity, spot, width):
+    gas = 0.0
+    closed = entity.is_position
+    if closed:
+        exit_gas = entity.gas_cost_per_burn + entity.gas_cost_per_collect
+        after_swap = mark_position(entity, spot * (1 - entity.effective_fee_rate))
+        if after_swap < exit_gas:
+            return False, 0.0
+        entity.action_close_position()
+        gas += exit_gas
+    investable = entity.internal_state.cash - entity.gas_cost_per_mint
+    if investable > 0:
+        lower, upper = tick_bounds(spot, width)
+        entity.action_open_position(investable, lower, upper)
+        gas += entity.gas_cost_per_mint
+    return closed, gas
+
+
+def backtest(bars, signal, policy, start=WINDOW + 1, gas_multiplier=1, journal=None,
+             *, lp_budget=INITIAL_CAPITAL, reset_gate=None):
     if start <= WINDOW or len(bars) <= start:
         raise ValueError("Backtest requires a prior signal window and at least one execution bar")
+    if not 0 <= lp_budget <= INITIAL_CAPITAL:
+        raise ValueError("LP budget must be within initial capital")
+    reserve = INITIAL_CAPITAL - lp_budget
     config = UniswapV3LPConfig(
         token0_decimals=6, token1_decimals=18, notional_side="token0",
         pool_fee_rate=POOL_FEE, slippage_pct=SLIPPAGE, fee_model="aggregate",
@@ -78,21 +112,17 @@ def backtest(bars, signal, policy, start=WINDOW + 1, gas_multiplier=1, journal=N
         gas_cost_per_collect=1 * gas_multiplier,
     )
     entity = UniswapV3LPEntity(config)
-    entity.action_deposit(INITIAL_CAPITAL)
+    entity.action_deposit(lp_budget)
     trades = []
     entity.attach_execution_recorder(lambda action, size, fee: trades.append((action, size, fee)))
 
     marks = []
     fees = gas = 0.0
     resets = active = 0
-    pending = (bars[start - 1].timestamp, policy.half_width(signal[start - 1]))
+    pending = (bars[start - 1].timestamp, policy.half_width(signal[start - 1])) if lp_budget else None
     for index in range(start, len(bars)):
         bar = bars[index]
-        cash_before = entity.internal_state.cash
-        entity.update_state(UniswapV3LPGlobalState(
-            price=bar.pool, tvl=0, volume=bar.volume, fees=bar.fees, liquidity=bar.liquidity,
-        ))
-        earned = entity.internal_state.cash - cash_before
+        earned = observe_pool(entity, bar)
         fees += earned
         executed_signal = None
         actions_before = len(trades)
@@ -101,21 +131,24 @@ def backtest(bars, signal, policy, start=WINDOW + 1, gas_multiplier=1, journal=N
             pending = None
             if executed_signal >= bar.timestamp:
                 raise ValueError("Signal must strictly precede execution")
-            if entity.is_position:
-                entity.action_close_position()
-                gas += config.gas_cost_per_burn + config.gas_cost_per_collect
-                resets += 1
-            investable = entity.internal_state.cash - config.gas_cost_per_mint
-            if investable > 0:
-                lower, upper = tick_bounds(bar.pool, width)
-                entity.action_open_position(investable, lower, upper)
-                gas += config.gas_cost_per_mint
+            closed, gas_paid = reset_position(entity, bar.pool, width)
+            resets += closed
+            gas += gas_paid
 
         inside = entity.is_in_range
         active += int(inside)
+        decision = "inside_range" if inside else "passive_or_inactive"
+        median_edge = downside_edge = None
         if policy.reset and entity.is_position and not inside:
-            pending = (bar.timestamp, policy.half_width(signal[index]))
-        value = entity.internal_state.cash + entity.stable_amount + entity.volatile_amount * bar.reference
+            width = policy.half_width(signal[index])
+            if reset_gate is None:
+                decision = "boundary_exit"
+            else:
+                decision, median_edge, downside_edge = reset_gate(bars[:index + 1], entity, width)
+            if decision in ("boundary_exit", "reset_has_edge"):
+                pending = (bar.timestamp, width)
+        sleeve_nav = mark_position(entity, bar.reference)
+        value = reserve + sleeve_nav
         marks.append(value)
         if journal is not None:
             filled = trades[actions_before:]
@@ -124,6 +157,11 @@ def backtest(bars, signal, policy, start=WINDOW + 1, gas_multiplier=1, journal=N
                 "reference_usdc_per_weth": bar.reference, "pool_usdc_per_weth": bar.pool,
                 "nav_usdc": value, "range_lower": entity.internal_state.price_lower,
                 "range_upper": entity.internal_state.price_upper,
+                "reserve_usd": reserve, "sleeve_nav_usdc": sleeve_nav,
+                "sleeve_cash_usdc": entity.internal_state.cash,
+                "stable_usdc": entity.stable_amount, "volatile_weth": entity.volatile_amount,
+                "decision": decision, "median_edge_usdc": median_edge,
+                "downside_edge_usdc": downside_edge,
                 "signal_utc_unix": executed_signal, "queued": pending is not None,
                 "area": signal[index].area, "lag": signal[index].lag,
                 "lp_fees_usdc": earned, "gas_cumulative_usdc": gas,
@@ -231,7 +269,7 @@ def run_synthetic(out):
     return {"policies": [asdict(p) for p in policies], "groups": summary}
 
 
-def run_history(out, history, split):
+def load_history(history):
     with history.open(newline="") as stream:
         bars = [Bar(int(row["timestamp"]), *(float(row[f.name]) for f in fields(Bar)[1:]))
                 for row in csv.DictReader(stream)]
@@ -242,7 +280,11 @@ def run_history(out, history, split):
         if (not all(isfinite(x) for x in values) or min(bar.reference, bar.pool, bar.liquidity) <= 0
                 or min(bar.volume, bar.fees) < 0 or abs(bar.signed_flow) > bar.volume + 1e-6):
             raise ValueError(f"Bad observation at {bar.timestamp}")
+    return bars
 
+
+def run_history(out, history, split):
+    bars = load_history(history)
     split_index = next(i for i, b in enumerate(bars) if b.timestamp == split)
     signal = feature_series(bars)
     policies = calibrate([(bars[:split_index], signal[:split_index])])

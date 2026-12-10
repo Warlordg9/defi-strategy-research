@@ -52,7 +52,7 @@ def closest_block(timestamp):
     return int(payload["height"])
 
 
-def read_blocks(bounds):
+def read_blocks(bounds, pool=POOL, topics=(SWAP,)):
     first, last = bounds
     blocks = []
     while first <= last:
@@ -61,7 +61,7 @@ def read_blocks(bounds):
             "fields": {"block": {"number": True, "timestamp": True}, "log": {
                 "logIndex": True, "data": True, "address": True, "topics": True,
             }},
-            "logs": [{"address": [POOL], "topic0": [SWAP]}],
+            "logs": [{"address": [pool], "topic0": list(topics)}],
         })
         page = [json.loads(line) for line in response.splitlines() if line.strip()]
         numbers = [int(block["header"]["number"]) for block in page]
@@ -95,17 +95,18 @@ def rpc(method, args):
     raise ValueError(f"{method} failed on all RPC providers: {' | '.join(issues)}")
 
 
-def read_rpc_blocks(bounds):
+def read_rpc_blocks(bounds, pool=POOL, topics=(SWAP,)):
     first, last = bounds
     try:
         logs, = rpc("eth_getLogs", [[{
-            "fromBlock": hex(first), "toBlock": hex(last), "address": POOL, "topics": [SWAP],
+            "fromBlock": hex(first), "toBlock": hex(last), "address": pool, "topics": [list(topics)],
         }]])
     except ValueError:
         if last - first < 64:
             raise
         middle = (first + last) // 2
-        return read_rpc_blocks((first, middle)) + read_rpc_blocks((middle + 1, last))
+        return (read_rpc_blocks((first, middle), pool, topics)
+                + read_rpc_blocks((middle + 1, last), pool, topics))
 
     by_block = {}
     seen = set()
@@ -140,7 +141,7 @@ def read_rpc_blocks(bounds):
             if number in timestamp_by_block and timestamp_by_block[number] != timestamp:
                 raise ValueError("RPC block timestamp disagrees with Swap log")
             timestamp_by_block[number] = timestamp
-    return [{"header": {"timestamp": timestamp_by_block[number]}, "logs": by_block[number]}
+    return [{"header": {"timestamp": timestamp_by_block[number], "number": number}, "logs": by_block[number]}
             for number in numbers]
 
 

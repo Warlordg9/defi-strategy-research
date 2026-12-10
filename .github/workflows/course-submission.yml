@@ -30,6 +30,11 @@ jobs:
             data_artifact: course-all-venues-november
             history: history.csv
             test_start: '2026-11-16'
+          - period: october
+            data_run: 0
+            data_artifact: newly_collected
+            history: history.csv
+            test_start: '2026-10-17'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -39,7 +44,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/download-artifact@v7
+      - if: matrix.data_run != 0
+        uses: actions/download-artifact@v7
         with:
           name: ${{ matrix.data_artifact }}
           path: runs/submission-input
@@ -54,6 +60,18 @@ jobs:
           github-token: ${{ github.token }}
       - run: python -m pip install -r requirements.txt
       - run: python scripts/run_course_factory.py --check
+      - if: matrix.period == 'october'
+        name: Collect frozen out-of-sample window
+        run: |
+          python scripts/get_geometry_history.py --month 2026-10 --source rpc --out runs/submission-input
+          python scripts/get_course_basis_history.py --history runs/submission-input/history.csv \
+            --out runs/submission-input --second-venue hyperliquid
+      - if: matrix.period == 'october'
+        name: Aave reference index
+        continue-on-error: true
+        run: |
+          python scripts/get_course_lending.py --basis runs/submission-input/basis.csv \
+            --test-start 2026-10-17 --out runs/submission-input/lending.json
       - name: Validate inputs and replay
         env:
           TAPE: ${{ matrix.history }}
@@ -80,7 +98,7 @@ jobs:
             --basis runs/submission-input/basis.csv --test-start "$START" \
             --execution runs/submission-input/execution.csv \
             --execution-manifest runs/submission-input/execution_manifest.json \
-            --start-cash --fold-days 5 --out runs/submission-replay "${args[@]}"
+            --start-cash --fold-days 5 --upstream-reference --out runs/submission-replay "${args[@]}"
           cp runs/submission-input/* runs/submission-replay/
           git rev-parse HEAD > runs/submission-replay/commit.txt
           pip freeze > runs/submission-replay/dependencies.txt

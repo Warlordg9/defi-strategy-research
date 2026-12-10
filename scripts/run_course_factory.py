@@ -12,10 +12,10 @@ from math import isclose, isfinite, log
 from pathlib import Path
 from unittest.mock import patch
 
-from backtest_geometry import load_history
+from backtest_geometry import load_history, mark_position
 from course_entities import AB, BA, CASH, CARRY, LP, RESET, Market, Sleeve, Terms
 from factory_agents import Settings, market_states, score_candidates
-from geometry_market import Bar, INITIAL_CAPITAL, WINDOW, feature_series
+from geometry_market import Bar, INITIAL_CAPITAL, TICK_SPACING, WINDOW, feature_series
 from run_lp_project import RiskLimits, perf, select_width
 from run_strategy_factory import audit_rows, chain_rows
 
@@ -366,6 +366,27 @@ def source_digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def upstream_tau_reference(market, start):
+    from fractal.core.base import Observation
+    from fractal.core.entities import UniswapV3LPGlobalState
+    from fractal.strategies.tau_reset_strategy import TauResetParams, TauResetStrategy
+
+    budget = RiskLimits().lp_budget(INITIAL_CAPITAL)
+    strategy = TauResetStrategy(params=TauResetParams(TAU=90, INITIAL_BALANCE=budget),
+                                token0_decimals=6, token1_decimals=18, tick_spacing=TICK_SPACING)
+    observations = [Observation(
+        timestamp=datetime.fromtimestamp(point.timestamp, timezone.utc),
+        states={"UNISWAP_V3": UniswapV3LPGlobalState(price=point.lp.pool, tvl=0, volume=point.lp.volume,
+                fees=point.lp.fees, liquidity=point.lp.liquidity)},
+    ) for point in market[start - 1:]]
+    strategy.run(observations)
+    entity = strategy.get_entity("UNISWAP_V3")
+    nav = mark_position(entity, market[-1].lp.reference)
+    return {"implementation": "fractal-defi 1.4.0 TauResetStrategy", "tau": 90,
+            "sleeve_mark_pnl_usdc": nav - budget,
+            "timing_and_costs": "upstream defaults; diagnostic reference outside the matched controls"}
+
+
 def evaluation_folds(market, start, days):
     stride = 24 * days
     configured = Settings()
@@ -405,6 +426,7 @@ def main():
     parser.add_argument("--test-start", default="2025-02-01")
     parser.add_argument("--start-cash", action="store_true", help="Wait in USDC for an admissible signal")
     parser.add_argument("--fold-days", type=int, default=0, help="Independent walk-forward windows")
+    parser.add_argument("--upstream-reference", action="store_true", help="Run the unmodified Fractal TauReset class")
     parser.add_argument("--out", type=Path, default=Path("runs/course-factory"))
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--demo", action="store_true")
@@ -466,6 +488,8 @@ def main():
                "first_mark_second_venue": market[start].mark_b is not None,
                "factory": result, "fixed_controls": controls,
                "ledger_head_sha256": audit_rows(chain_rows(rows))}
+    if args.upstream_reference:
+        summary["upstream_tau_reference"] = upstream_tau_reference(market, start)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     with (args.out / "decisions.jsonl").open("w") as stream:

@@ -24,6 +24,7 @@ class Settings:
     trend_strength: float = 1.65
     max_basis_bps: float = 200
     sleeve_stop_fraction: float = 0.85
+    wide_range_multiplier: float = 1.6
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ class MarketState:
 class Proposal:
     strategy: str
     action: str
+    width_multiplier: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -71,12 +73,13 @@ def market_states(bars, calibration_end, settings):
     return high_vol, states
 
 
-def proposals(entity):
+def proposals(entity, settings):
+    wider = settings.wide_range_multiplier
     if not entity.is_position:
-        return [Proposal("passive_v3", "open")]
+        return [Proposal("passive_v3", "open"), Proposal("wide_v3", "open", wider)]
     choices = [Proposal("cash", "close")]
     if not entity.is_in_range:
-        choices.append(Proposal("tau_reset", "reset"))
+        choices.extend((Proposal("tau_reset", "reset"), Proposal("wide_reset", "reset", wider)))
     return choices
 
 
@@ -134,19 +137,21 @@ def scenario_edges(past, past_states, entity, choices, width, settings):
     if len(paths) < settings.min_samples:
         return len(paths), {}
 
-    edges = {choice.action: [] for choice in choices}
+    action_map = {choice.strategy: choice for choice in choices}
+    edges = {key: [] for key in action_map}
     for path in paths:
         shadows = {key: deepcopy(entity) for key in ["hold", *edges]}
         for shadow in shadows.values():
             shadow.attach_execution_recorder(None)
         for offset, bar in enumerate(path):
-            for action, shadow in shadows.items():
+            for name, shadow in shadows.items():
                 observe_pool(shadow, bar)
-                if offset == 0:
-                    quoted_execution(shadow, bar, action, width)
+                if offset == 0 and name in action_map:
+                    choice = action_map[name]
+                    quoted_execution(shadow, bar, choice.action, width * choice.width_multiplier)
         baseline = mark_position(shadows["hold"], path[-1].reference)
-        for action in edges:
-            edges[action].append(mark_position(shadows[action], path[-1].reference) - baseline)
+        for name in edges:
+            edges[name].append(mark_position(shadows[name], path[-1].reference) - baseline)
     return len(paths), edges
 
 
@@ -187,12 +192,12 @@ def choose_action(past, states, entity, width, locked, settings):
     previous = states[-1 - settings.horizon]
     if previous is None or previous.regime != state.regime:
         return None, "regime_unconfirmed", 0, {}
-    choices = proposals(entity)
+    choices = proposals(entity, settings)
     n, edges = scenario_edges(past, states, entity, choices, width, settings)
     stats = score_candidates(edges, settings)
     if not stats:
         return None, "insufficient_regime_sample", n, {}
-    best = max(choices, key=lambda proposal: stats[proposal.action]["lower_net_usdc"])
-    if stats[best.action]["lower_net_usdc"] <= settings.min_edge_usdc:
+    best = max(choices, key=lambda proposal: stats[proposal.strategy]["lower_net_usdc"])
+    if stats[best.strategy]["lower_net_usdc"] <= settings.min_edge_usdc:
         return None, "insufficient_net_edge", n, stats
     return best, "net_edge_passed", n, stats

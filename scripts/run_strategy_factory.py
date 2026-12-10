@@ -49,7 +49,7 @@ def audit_rows(rows, expected=None):
     return previous
 
 
-def replay(bars, start, width, budget, settings):
+def replay(bars, start, width, budget, settings, *, switch_enabled=True):
     vol_threshold, states = market_states(bars, start, settings)
     entity = make_sleeve(budget)
     reserve = INITIAL_CAPITAL - budget
@@ -88,14 +88,14 @@ def replay(bars, start, width, budget, settings):
         locked |= feed_agrees and entity.is_position and sleeve < budget * settings.sleeve_stop_fraction
         if locked and entity.is_position and feed_agrees:
             action, reason, n, scores = Proposal("cash", "close"), "sleeve_stop", 0, {}
-        elif budget:
+        elif budget and switch_enabled:
             action, reason, n, scores = choose_action(
                 bars[:i + 1], states[:i + 1], entity, width, locked, settings,
             )
         else:
-            action, reason, n, scores = None, "zero_budget", 0, {}
+            action, reason, n, scores = None, "guard_only" if budget else "zero_budget", 0, {}
         if action:
-            pending = Order(bar.timestamp, action, width, reason)
+            pending = Order(bar.timestamp, action, width * action.width_multiplier, reason)
         if entity.internal_state.cash < -1e-8 or sleeve < -1e-8:
             raise AssertionError("Execution borrowed cash outside the sleeve")
 
@@ -129,6 +129,11 @@ def summarize(bars, start, width, budget, rows, orders, vol_threshold, settings,
         baseline_series[name] = [row["nav_usdc"] for row in ledger]
     comparisons["cash"] = {"net_pnl_usdc": 0.0, "return_pct": 0.0, "drawdown_pct": 0.0}
     baseline_series["cash"] = [INITIAL_CAPITAL] * len(rows)
+    control, control_orders, _ = replay(bars, start, width, budget, settings, switch_enabled=False)
+    control_totals = [sum(row[key] for row in control) for key in
+                      ("lp_fees_usdc", "swap_cost_usdc", "gas_usdc", "turnover_usdc")]
+    comparisons["passive_guarded_v3"] = perf(control, *control_totals, control_orders["reset"])
+    baseline_series["passive_guarded_v3"] = [row["nav_usdc"] for row in control]
     return {
         "fractal_defi": version("fractal-defi"), "input": input_info,
         "start_utc": rows[0]["timestamp_utc_unix"], "end_utc": rows[-1]["timestamp_utc_unix"],
@@ -161,6 +166,8 @@ def checks():
     budget = RiskLimits().lp_budget(INITIAL_CAPITAL)
     rows, orders, _ = replay(bars, start, 0.025, budget, settings)
     assert orders["open"] == 1 and orders["reset"] > 0 and orders["close"] == 1
+    _, guard_orders, _ = replay(bars, start, 0.025, budget, settings, switch_enabled=False)
+    assert guard_orders["open"] == 1 and not guard_orders["reset"] and guard_orders["close"] == 1
     assert any(row["decision_reason"] == "sleeve_stop" for row in rows)
     assert rows[-1]["risk_locked"] and rows[-1]["mode"] == "cash"
     assert all(row["reserve_usd"] == 9_000 and isclose(

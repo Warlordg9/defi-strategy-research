@@ -76,7 +76,7 @@ const money = (x) => number.format(x);
 const signed = (x) => (x > 0 ? "+" : "") + money(x);
 const time = (unix) => new Date(unix * 1000).toISOString().slice(0, 16).replace("T", " ");
 const date = (unix) => time(unix).slice(0, 10);
-const modes = {cash:"Резерв",passive_v3:"Пассивный V3",tau_reset:"τ-reset"};
+const modes = {cash:"Деньги",passive_v3:"Пассивный V3",tau_reset:"τ-reset",wide_v3:"Широкий V3",wide_reset:"Широкий reset"};
 const regimes = {range:"Диапазон",trend:"Тренд",high_vol:"Высокая вол."};
 const actions = {open:"Открыть",close:"Закрыть",reset:"Перестроить"};
 const reasons = {
@@ -84,11 +84,13 @@ const reasons = {
   regime_unconfirmed:"Режим пока не подтверждён",insufficient_regime_sample:"Мало завершённых сценариев",
   insufficient_net_edge:"Нижняя оценка ниже порога",net_edge_passed:"Эффект выше порога",
   between_decisions:"Между решениями",zero_budget:"Рисковый бюджет исчерпан",
+  guard_only:"Только контроль риска",
   initial_passive_position:"Начальная пассивная позиция",
   unexpected_execution_bar:"Нарушена последовательность баров",unfunded_or_inapplicable:"Недостаточно средств или действие неприменимо"
 };
 const styles = [
   ["factory","Фабрика","#71e4b7"],["passive_v3","Пассивный V3","#a9abfa"],
+  ["passive_guarded_v3","V3 с тем же стопом","#dd98dc"],
   ["tau_reset","Фиксированный τ-reset","#f6bf7e"],["cash","Деньги","#73889e"]
 ];
 function node(tag, value) {const n=document.createElement(tag); n.textContent=value; return n;}
@@ -97,7 +99,8 @@ runs.forEach((run,i) => {
   const title=s.input.data_kind.startsWith("synthetic") ? "Синтетический контроль" : date(s.start_utc)+" — "+date(s.end_utc);
   const option=node("option",title);option.value=i;el("dataset").append(option);
 });
-for (const [,label,color] of styles) {
+for (const [key,label,color] of styles) {
+  if (key !== "factory" && !runs.some(run=>key in run.summary.baseline_series))continue;
   const wrap=node("span","");
   const mark=node("i","");mark.className="swatch";mark.style.background=color;
   wrap.append(mark,document.createTextNode(label));el("legend").append(wrap);
@@ -126,6 +129,7 @@ function plot(run) {
     ctx.fillText(date(run.rows[i].timestamp_utc_unix).slice(5),x(i),height-4);
   });
   for (const [key,,color] of [...styles].reverse()) {
+    if (!series[key])continue;
     ctx.strokeStyle=color;ctx.lineWidth=key==="factory"?2.8:1.35;
     ctx.setLineDash(key==="cash"?[4,4]:[]);
     ctx.beginPath();
@@ -146,7 +150,8 @@ function render() {
   el("dd").textContent=money(s.factory.drawdown_pct)+"%";
   el("switches").textContent=s.switches;
   el("reserve").textContent=integer.format(s.reserve_usd)+" USD";
-  el("comparison").textContent="Пассивный V3 "+signed(s.benchmarks.passive_v3.net_pnl_usdc)+" USDC · Фиксированный τ-reset "+signed(s.benchmarks.tau_reset.net_pnl_usdc)+" USDC";
+  const guard = s.benchmarks.passive_guarded_v3;
+  el("comparison").textContent="Пассивный V3 "+signed(s.benchmarks.passive_v3.net_pnl_usdc)+" USDC · Фиксированный τ-reset "+signed(s.benchmarks.tau_reset.net_pnl_usdc)+" USDC" + (guard ? " · V3 с тем же стопом "+signed(guard.net_pnl_usdc)+" USDC" : "");
   el("events").replaceChildren();
   const selected=run.rows.filter((row)=>{
     const kind=el("filter").value;
@@ -161,10 +166,11 @@ function render() {
     const tr=node("tr","");tr.dataset.filled=row.fill_status==="filled";
     const order=row.received_order || row.queued_order;
     const action=order ? actions[order.proposal.action] : "Держать";
-    const scores=Object.entries(row.candidate_scores).map(([k,v])=>actions[k]+" "+signed(v.mean_net_usdc)+" / нижняя "+signed(v.lower_net_usdc)).join(" · ");
+    const scores=Object.entries(row.candidate_scores).map(([k,v])=>modes[k]+" "+signed(v.mean_net_usdc)+" / нижняя "+signed(v.lower_net_usdc)).join(" · ");
     const reason=row.fill_status==="filled" ? (reasons[row.received_order.reason]||row.received_order.reason) : (row.fill_status && reasons[row.fill_status]) || reasons[row.decision_reason];
     const label=row.fill_status==="filled" ? action+" · "+modes[row.mode] : action;
-    for(const value of [time(row.timestamp_utc_unix),regimes[row.market.regime],label,row.scenario_count||"—",[reason,scores].filter(Boolean).join(" · ")]) tr.append(node("td",value));
+    const regime=regimes[row.market.regime]+" · σ "+money(row.market.hourly_vol_bps)+" б.п.";
+    for(const value of [time(row.timestamp_utc_unix),regime,label,row.scenario_count||"—",[reason,scores].filter(Boolean).join(" · ")]) tr.append(node("td",value));
     el("events").append(tr);
   }
   el("receipt").textContent="Fractal "+s.fractal_defi+" · SHA-256 журнала "+s.ledger_head_sha256;

@@ -62,9 +62,29 @@ jobs:
           path: runs/factory-input
           run-id: 48666233598
           github-token: ${{ github.token }}
-      - run: python scripts/get_geometry_history.py --month 2025-02 --out runs/factory-feb
+      - name: Restore February input from the preparation run
+        id: february
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: strategy-factory-february
+          path: runs/factory-feb
+          run-id: 48667883347
+          github-token: ${{ github.token }}
+      - if: steps.february.outcome != 'success'
+        run: python scripts/get_geometry_history.py --month 2025-02 --out runs/factory-feb
       - run: python -m pip install -r requirements.txt
       - run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          for folder in ("runs/factory-input", "runs/factory-feb"):
+              root = Path(folder)
+              expected = json.loads((root / "history_manifest.json").read_text())["normalized_sha256"]
+              actual = hashlib.sha256((root / "history.csv").read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f"Archive hash mismatch: {folder}")
+          PY
           awk 'FNR==1 && NR!=1 {next} {print}' runs/factory-input/history.csv runs/factory-feb/history.csv > runs/factory-feb/combined.csv
           python scripts/run_strategy_factory.py --history runs/factory-feb/combined.csv \
             --test-start 2025-02-01 --out runs/factory-feb/replay

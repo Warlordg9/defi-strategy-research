@@ -1,9 +1,11 @@
-"""Build the January 2025 pilot from finalized Ethereum logs and Binance spot closes."""
+"""Build hourly Uniswap V3 history from finalized Ethereum logs and Binance closes."""
 
+import argparse
 import csv
 import hashlib
 import io
 import json
+from calendar import monthrange
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -177,28 +179,37 @@ def decode_swap(log_event):
     return price, liquidity, amount0, volume, fee_notional
 
 
-def binance_closes(archive):
+def binance_closes(archive, month="2025-01", start=START, end=END):
     closes = {}
     with ZipFile(io.BytesIO(archive)) as zip_file:
-        rows = csv.reader(zip_file.read("ETHUSDC-1h-2025-01.csv").decode().splitlines())
+        rows = csv.reader(zip_file.read(f"ETHUSDC-1h-{month}.csv").decode().splitlines())
         for row in rows:
             if row[0] == "open_time":
                 continue
             timestamp = int(row[0])
             seconds = timestamp // (10**6 if timestamp >= 10**15 else 10**3)
             closes[seconds + 3600] = float(row[4])
-    if set(closes) != set(range(START + 3600, END + 1, 3600)):
-        raise ValueError("Incomplete Binance January 2025 spot archive")
+    if set(closes) != set(range(start + 3600, end + 1, 3600)):
+        raise ValueError(f"Incomplete Binance {month} spot archive")
     return closes
 
 
 def main():
-    out = Path("runs/geometry")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--month", default="2025-01", help="calendar month, YYYY-MM")
+    parser.add_argument("--out", type=Path, default=Path("runs/geometry"))
+    args = parser.parse_args()
+    date = datetime.strptime(args.month, "%Y-%m").replace(tzinfo=timezone.utc)
+    month = date.strftime("%Y-%m")
+    start = int(date.timestamp())
+    end = start + 86400 * monthrange(date.year, date.month)[1]
+    archive_url = BINANCE.replace("2025-01", month)
+    out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    archive = download(BINANCE)
-    closes = binance_closes(archive)
-    begin_block = closest_block(START - 12 * 3600) - 30
-    end_block = closest_block(END) + 30
+    archive = download(archive_url)
+    closes = binance_closes(archive, month, start, end)
+    begin_block = closest_block(start - 12 * 3600) - 30
+    end_block = closest_block(end) + 30
     print(f"Reading finalized pool logs over blocks {begin_block}–{end_block}", flush=True)
     source, next_block, first_batch, read_batch = choose_source(begin_block, end_block)
     chunk = 4_000
@@ -209,7 +220,7 @@ def main():
         count = 0
         for block in blocks:
             timestamp = int(block["header"]["timestamp"])
-            if timestamp >= END:
+            if timestamp >= end:
                 continue
             interval_end = (timestamp // 3600 + 1) * 3600
             logs = sorted(block.get("logs", []), key=lambda row: row["logIndex"])
@@ -220,7 +231,7 @@ def main():
                 entry[2] += flow
                 entry[3] += volume
                 entry[4] += fee
-                count += START <= timestamp < END
+                count += start <= timestamp < end
         return count
 
     def read_with_fallback(bounds):
@@ -239,19 +250,19 @@ def main():
             sources.add(used_source)
             swap_count += accumulate(blocks)
             if number % 12 == 0:
-                print(f"Read {number}/{len(batches)} windows, {swap_count} January swaps", flush=True)
+                print(f"Read {number}/{len(batches)} windows, {swap_count} {month} swaps", flush=True)
 
-    prior = [timestamp for timestamp in intervals if timestamp <= START]
+    prior = [timestamp for timestamp in intervals if timestamp <= start]
     if not prior:
         raise ValueError("No previous pool price available for the first bar")
     price, liquidity = intervals[max(prior)][:2]
     bars = []
-    for end, reference in sorted(closes.items()):
-        if end in intervals:
-            price, liquidity, flow, volume, fees = intervals[end]
+    for bar_end, reference in sorted(closes.items()):
+        if bar_end in intervals:
+            price, liquidity, flow, volume, fees = intervals[bar_end]
         else:
             flow = volume = fees = 0.0
-        bars.append(asdict(Bar(end, reference, price, flow, volume, fees, liquidity)))
+        bars.append(asdict(Bar(bar_end, reference, price, flow, volume, fees, liquidity)))
 
     result = out / "history.csv"
     with result.open("w", newline="") as stream:
@@ -262,9 +273,10 @@ def main():
         "pool": POOL, "swap_logs": swap_count, "hours_with_swaps": sum(b["volume"] > 0 for b in bars),
         "first_block_queried": begin_block, "last_block_queried": end_block,
         "raw_query": {"sqd": PORTAL, "rpc": RPC, "topic0": SWAP, "sources": sorted(sources)},
-        "reference_archive": BINANCE, "reference_archive_sha256": hashlib.sha256(archive).hexdigest(),
+        "reference_archive": archive_url, "reference_archive_sha256": hashlib.sha256(archive).hexdigest(),
         "normalized_sha256": hashlib.sha256(result.read_bytes()).hexdigest(),
-        "train_start_utc_unix": START, "test_start_utc_unix": SPLIT, "end_utc_unix": END,
+        "train_start_utc_unix": start, "test_start_utc_unix": start + 15 * 86400,
+        "end_utc_unix": end,
     }
     (out / "history_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps(manifest, indent=2))

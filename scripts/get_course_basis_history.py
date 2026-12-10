@@ -16,6 +16,7 @@ from get_geometry_history import download
 
 BINANCE = "https://data.binance.vision/data/futures/um/monthly"
 BYBIT = "https://api.bybit.com/v5/market"
+HYPERLIQUID = "https://api.hyperliquid.xyz/info"
 FIRST = "ETHUSDC"
 SECOND = "ETHPERP"
 
@@ -75,6 +76,27 @@ def collect_bybit(start, end):
     return prices, sorted(funding.items()), sources
 
 
+def collect_hyperliquid(start, end):
+    candles = {"type": "candleSnapshot", "req": {
+        "coin": "ETH", "interval": "1h", "startTime": start, "endTime": end - 1,
+    }}
+    archive = download(HYPERLIQUID, candles)
+    prices = {int(row["t"]) // 1000 + 3600: float(row["c"]) for row in json.loads(archive)}
+    settlements = {}
+    sources = {"hyperliquid:ETH:hourly_trade_candles": hashlib.sha256(archive).hexdigest()}
+    span = 5 * 86_400_000
+    for left in range(start, end, span):
+        body = {"type": "fundingHistory", "coin": "ETH",
+                "startTime": left, "endTime": min(left + span, end) - 1}
+        data = download(HYPERLIQUID, body)
+        sources[f"hyperliquid:ETH:funding:{left}"] = hashlib.sha256(data).hexdigest()
+        for row in json.loads(data):
+            when = int(row["time"])
+            if left <= when < min(left + span, end):
+                settlements[when] = float(row["fundingRate"])
+    return prices, sorted(settlements.items()), sources
+
+
 def aligned(venue, points, settlements, hours):
     """Assign each settlement to its first observable hour without forward filling."""
     if not hours or any(t not in points or not isfinite(points[t]) or points[t] <= 0 for t in hours):
@@ -97,7 +119,7 @@ def aligned(venue, points, settlements, hours):
     return {t: (points[t], funded.get(t, 0.0)) for t in hours}
 
 
-def generate(history, out, allow_missing_second):
+def generate(history, out, allow_missing_second, second_venue):
     with history.open(newline="") as stream:
         timeline = [int(row["timestamp"]) for row in csv.DictReader(stream)]
     # The last mark of a monthly LP tape is midnight of the subsequent month.
@@ -107,14 +129,17 @@ def generate(history, out, allow_missing_second):
     months = sorted({datetime.fromtimestamp(t - 3600, timezone.utc).strftime("%Y-%m")
                      for t in hours})
     start, end = (hours[0] - 3600) * 1000, timeline[-1] * 1000
+    venues = {"bybit": (collect_bybit, f"Bybit {SECOND}", "mark candle"),
+              "hyperliquid": (collect_hyperliquid, "Hyperliquid ETH", "trade candle close proxy")}
+    collect_second, venue_label, price_kind = venues[second_venue]
     with ThreadPoolExecutor(max_workers=2) as executor:
         binance = executor.submit(collect_binance, months)
-        bybit = executor.submit(collect_bybit, start, end)
+        another = executor.submit(collect_second, start, end)
         points, rates, sources = binance.result()
         first = aligned(FIRST, points, rates, hours)
         try:
-            bpoints, brates, bsources = bybit.result()
-            second = aligned(SECOND, bpoints, brates, hours)
+            bpoints, brates, bsources = another.result()
+            second = aligned(venue_label, bpoints, brates, hours)
             sources.update(bsources)
             missing_second = None
         except (OSError, ValueError, KeyError) as error:
@@ -133,7 +158,8 @@ def generate(history, out, allow_missing_second):
     receipt = {
         "input_sha256": hashlib.sha256(history.read_bytes()).hexdigest(),
         "basis_sha256": hashlib.sha256(tape.read_bytes()).hexdigest(), "hours": len(hours),
-        "quote_currency": "USDC", "venue_a": f"Binance {FIRST}", "venue_b": f"Bybit {SECOND}",
+        "quote_currency": "USDC", "venue_a": f"Binance {FIRST}", "venue_b": venue_label,
+        "venue_b_price_kind": price_kind,
         "b_available": bool(second), "b_unavailable_reason": missing_second,
         "funding_events_a": sum(rate != 0 for _, rate in first.values()),
         "funding_events_b": sum(rate != 0 for _, rate in second.values()),
@@ -148,5 +174,6 @@ if __name__ == "__main__":
     parser.add_argument("--history", required=True, type=Path)
     parser.add_argument("--out", default=Path("runs/course-basis"), type=Path)
     parser.add_argument("--allow-missing-second", action="store_true")
+    parser.add_argument("--second-venue", choices=("bybit", "hyperliquid"), default="bybit")
     args = parser.parse_args()
-    generate(args.history, args.out, args.allow_missing_second)
+    generate(args.history, args.out, args.allow_missing_second, args.second_venue)

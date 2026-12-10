@@ -1,0 +1,35 @@
+name: Course multi-venue history
+
+on:
+  push:
+    branches: [15-course-strategies]
+    paths:
+      - '.github/workflows/course-full-data.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python scripts/get_geometry_history.py --month 2026-11 --out runs/course-nov
+      - run: |
+          python scripts/get_course_basis_history.py --history runs/course-nov/history.csv \
+            --out runs/course-nov --second-venue hyperliquid
+      - name: Aave reference index
+        continue-on-error: true
+        run: |
+          python scripts/get_course_lending.py --basis runs/course-nov/basis.csv \
+            --test-start 2026-11-16 --out runs/course-nov/lending.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: course-all-venues-november
+          path: runs/course-nov/

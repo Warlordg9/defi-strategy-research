@@ -9,7 +9,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from time import sleep
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
@@ -18,25 +18,31 @@ from geometry_market import Bar, POOL_FEE
 POOL = "0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8"  # USDC (token0) / WETH (token1)
 SWAP = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
 PORTAL = "https://portal.sqd.dev/datasets/ethereum-mainnet/stream"
+RPC = (
+    "https://ethereum-rpc.publicnode.com",
+    "https://mainnet.gateway.tenderly.co",
+    "https://eth.drpc.org",
+)
 BINANCE = "https://data.binance.vision/data/spot/monthly/klines/ETHUSDC/1h/ETHUSDC-1h-2025-01.zip"
 START = int(datetime(2025, 1, 1, tzinfo=timezone.utc).timestamp())
 SPLIT = int(datetime(2025, 1, 16, tzinfo=timezone.utc).timestamp())
 END = int(datetime(2025, 2, 1, tzinfo=timezone.utc).timestamp())
 
 
-def download(url, body=None):
+def download(url, body=None, attempts=3):
     data = json.dumps(body).encode() if body is not None else None
     request = Request(url, data=data, headers={
         "Content-Type": "application/json", "User-Agent": "defi-geometry-research/0.1",
     })
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
             with urlopen(request, timeout=40) as response:
                 return response.read()
-        except (URLError, TimeoutError):
-            if attempt == 2:
+        except (URLError, TimeoutError) as error:
+            if attempt == attempts - 1:
                 raise
-            sleep(1 + 2 * attempt)
+            retry_after = error.headers.get("Retry-After", "") if isinstance(error, HTTPError) else ""
+            sleep(min(15, int(retry_after)) if retry_after.isdecimal() else 1 + 2 * attempt)
 
 
 def closest_block(timestamp):
@@ -58,6 +64,71 @@ def read_blocks(bounds):
     if numbers != list(range(first, last + 1)):
         raise ValueError(f"Incomplete SQD range {first}–{last}")
     return blocks
+
+
+def rpc(method, args):
+    def request(index, params):
+        return {"jsonrpc": "2.0", "id": index, "method": method, "params": params}
+
+    queries = [request(index, params) for index, params in enumerate(args)]
+    body = queries[0] if len(queries) == 1 else queries
+    issues = []
+    for url in RPC:
+        try:
+            replies = json.loads(download(url, body, attempts=1))
+            if isinstance(replies, dict):
+                replies = [replies]
+            mapped = {row["id"]: row["result"] for row in replies if "result" in row}
+            if set(mapped) != set(range(len(queries))) or any(x is None for x in mapped.values()):
+                message = next((str(row["error"]) for row in replies if "error" in row), "")
+                raise ValueError(f"Missing RPC results for {method}. {message}")
+            return [mapped[index] for index in range(len(queries))]
+        except (URLError, TimeoutError, ValueError, TypeError, KeyError) as error:
+            issues.append(f"{url}: {error}")
+    raise ValueError(f"{method} failed on all RPC providers: {' | '.join(issues)}")
+
+
+def read_rpc_blocks(bounds):
+    first, last = bounds
+    try:
+        logs, = rpc("eth_getLogs", [[{
+            "fromBlock": hex(first), "toBlock": hex(last), "address": POOL, "topics": [SWAP],
+        }]])
+    except ValueError:
+        if last - first < 64:
+            raise
+        middle = (first + last) // 2
+        return read_rpc_blocks((first, middle)) + read_rpc_blocks((middle + 1, last))
+
+    by_block = {}
+    seen = set()
+    for row in logs:
+        number = int(row["blockNumber"], 16)
+        index = int(row["logIndex"], 16)
+        if not first <= number <= last or (number, index) in seen or row.get("removed"):
+            raise ValueError("RPC returned a duplicate, removed or out-of-range log")
+        seen.add((number, index))
+        by_block.setdefault(number, []).append({**row, "logIndex": index})
+    numbers = sorted(by_block)
+    blocks = []
+    for offset in range(0, len(numbers), 25):
+        batch = numbers[offset:offset + 25]
+        headers = rpc("eth_getBlockByNumber", [[hex(n), False] for n in batch])
+        for number, header in zip(batch, headers, strict=True):
+            events = by_block[number]
+            if int(header["number"], 16) != number or any(e["blockHash"] != header["hash"] for e in events):
+                raise ValueError("Historical block hash disagrees with Swap log")
+            blocks.append({"header": {"timestamp": int(header["timestamp"], 16)}, "logs": events})
+    return blocks
+
+
+def choose_source(begin, end):
+    try:
+        first_blocks = read_blocks((begin, min(begin + 1_999, end)))
+    except (URLError, TimeoutError, ValueError) as error:
+        print(f"SQD probe failed ({error}). Using archive JSON-RPC.", flush=True)
+        return "rpc", begin, [], read_rpc_blocks
+    return "sqd", min(begin + 2_000, end + 1), first_blocks, read_blocks
 
 
 def signed(word):
@@ -106,25 +177,46 @@ def main():
     begin_block = closest_block(START - 12 * 3600) - 30
     end_block = closest_block(END) + 30
     print(f"Reading finalized pool logs over blocks {begin_block}–{end_block}", flush=True)
-    batches = [(n, min(n + 11_999, end_block)) for n in range(begin_block, end_block + 1, 12_000)]
+    source, next_block, first_batch, read_batch = choose_source(begin_block, end_block)
+    chunk = 2_000
+    batches = [(n, min(n + chunk - 1, end_block)) for n in range(next_block, end_block + 1, chunk)]
     intervals = {}
-    swap_count = 0
+
+    def accumulate(blocks):
+        count = 0
+        for block in blocks:
+            timestamp = int(block["header"]["timestamp"])
+            if timestamp >= END:
+                continue
+            interval_end = (timestamp // 3600 + 1) * 3600
+            logs = sorted(block.get("logs", []), key=lambda row: row["logIndex"])
+            for log_event in logs:
+                price, liquidity, flow, volume, fee = decode_swap(log_event)
+                entry = intervals.setdefault(interval_end, [0.0] * 5)
+                entry[:2] = price, liquidity
+                entry[2] += flow
+                entry[3] += volume
+                entry[4] += fee
+                count += START <= timestamp < END
+        return count
+
+    def read_with_fallback(bounds):
+        try:
+            return read_batch(bounds), source
+        except (URLError, TimeoutError, ValueError) as error:
+            if source == "rpc":
+                raise
+            print(f"SQD batch {bounds} failed ({error}). Using archive JSON-RPC.", flush=True)
+            return read_rpc_blocks(bounds), "rpc"
+
+    sources = {source}
+    swap_count = accumulate(first_batch)
     with ThreadPoolExecutor(max_workers=4) as executor:
-        for blocks in executor.map(read_blocks, batches):
-            for block in blocks:
-                timestamp = int(block["header"]["timestamp"])
-                if timestamp >= END:
-                    continue
-                interval_end = (timestamp // 3600 + 1) * 3600
-                logs = sorted(block.get("logs", []), key=lambda row: row["logIndex"])
-                for log_event in logs:
-                    price, liquidity, flow, volume, fee = decode_swap(log_event)
-                    entry = intervals.setdefault(interval_end, [0.0] * 5)
-                    entry[:2] = price, liquidity
-                    entry[2] += flow
-                    entry[3] += volume
-                    entry[4] += fee
-                    swap_count += START <= timestamp < END
+        for number, (blocks, used_source) in enumerate(executor.map(read_with_fallback, batches), 1):
+            sources.add(used_source)
+            swap_count += accumulate(blocks)
+            if number % 12 == 0:
+                print(f"Read {number}/{len(batches)} windows, {swap_count} January swaps", flush=True)
 
     prior = [timestamp for timestamp in intervals if timestamp <= START]
     if not prior:
@@ -146,7 +238,7 @@ def main():
     manifest = {
         "pool": POOL, "swap_logs": swap_count, "hours_with_swaps": sum(b["volume"] > 0 for b in bars),
         "first_block_queried": begin_block, "last_block_queried": end_block,
-        "raw_query": {"url": PORTAL, "topic0": SWAP, "include_all_blocks": True},
+        "raw_query": {"sqd": PORTAL, "rpc": RPC, "topic0": SWAP, "sources": sorted(sources)},
         "reference_archive": BINANCE, "reference_archive_sha256": hashlib.sha256(archive).hexdigest(),
         "normalized_sha256": hashlib.sha256(result.read_bytes()).hexdigest(),
         "train_start_utc_unix": START, "test_start_utc_unix": SPLIT, "end_utc_unix": END,

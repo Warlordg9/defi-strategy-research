@@ -1,0 +1,19 @@
+# Python and local environment
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+
+# Data, runs and private material
+/data/raw/
+/data/processed/
+/runs/
+/mlruns/
+/private/
+/transcripts/
+.DS_Store

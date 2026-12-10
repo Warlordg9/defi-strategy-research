@@ -8,8 +8,9 @@ from collections import Counter
 from copy import deepcopy
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
-from math import isclose, isfinite
+from math import isclose, isfinite, log
 from pathlib import Path
+from unittest.mock import patch
 
 from backtest_geometry import load_history
 from course_entities import AB, BA, CASH, CARRY, LP, RESET, Market, Sleeve, Terms
@@ -22,10 +23,20 @@ ROUTES = (LP, CARRY, AB, BA, CASH)
 COOLDOWN_HOURS = 24
 
 
-def load_tape(history, basis):
+def load_tape(history, basis, execution=None):
     bars = load_history(history)
     with basis.open(newline="") as stream:
         tape = list(csv.DictReader(stream))
+    execution_by_hour = {}
+    if execution:
+        with execution.open(newline="") as stream:
+            for row in csv.DictReader(stream):
+                stamp = int(row["timestamp"])
+                if stamp in execution_by_hour:
+                    raise ValueError("Duplicate execution hour")
+                execution_by_hour[stamp] = row
+        if set(execution_by_hour) != {int(row["timestamp"]) for row in tape}:
+            raise ValueError("Execution tape must cover the same hours as the basis tape")
     if len(tape) not in (len(bars), len(bars) - 1):
         raise ValueError("LP and basis tape lengths disagree")
     market = []
@@ -37,11 +48,25 @@ def load_tape(history, basis):
             raise ValueError("Partial quote / funding observation")
         mark_b = float(row["mark_b"]) if row["mark_b"] else None
         rate_b = float(row["funding_b"]) if row["funding_b"] else 0.0
+        extra = execution_by_hour.get(bar.timestamp, {})
+
+        def extra_price(key, fallback=None):
+            value = float(extra[key]) if extra.get(key) else fallback
+            if value is not None and (not isfinite(value) or value <= 0):
+                raise ValueError(f"Invalid observed {key}")
+            return value
+
+        has_b = mark_b is not None
+        trade_a = extra_price("trade_a", mark_a)
+        trade_b = extra_price("trade_b", mark_b) if has_b else None
+        oracle_b = extra_price("oracle_b", bar.reference) if has_b else None
+        mark_b = extra_price("venue_mark_b", mark_b) if has_b else None
         if not (isfinite(mark_a) and mark_a > 0 and isfinite(rate_a) and abs(rate_a) < 1
                 and (mark_b is None or isfinite(mark_b) and mark_b > 0)
                 and isfinite(rate_b) and abs(rate_b) < 1):
             raise ValueError("Invalid mark or funding value")
-        market.append(Market(bar, mark_a, rate_a, mark_b, rate_b))
+        market.append(Market(bar, mark_a, rate_a, mark_b, rate_b, trade_a, trade_b, oracle_b,
+                             extra_price("volume_a"), extra_price("volume_b")))
     if len({m.mark_b is not None for m in market}) != 1:
         raise ValueError("Second venue coverage cannot start or stop within a tape")
     return market
@@ -53,11 +78,36 @@ def rebase(anchor, here, future):
 
     lp = replace(future.lp, pool=here.lp.pool * future.lp.pool / anchor.lp.pool,
                  reference=here.lp.reference * future.lp.reference / anchor.lp.reference)
-    return replace(future, lp=lp, mark_a=leg(anchor.mark_a, here.mark_a, future.mark_a),
-                   mark_b=leg(anchor.mark_b, here.mark_b, future.mark_b))
+    price_names = ("mark_a", "mark_b", "trade_a", "trade_b", "oracle_b")
+    prices = {name: leg(getattr(anchor, name), getattr(here, name), getattr(future, name))
+              for name in price_names}
+    return replace(future, lp=lp, **prices)
 
 
-def evidence(market, states, index, portfolio, targets, width, settings):
+def basis_features(market):
+    features = []
+    for index, bar in enumerate(market):
+        trailing = market[max(0, index - 23):index + 1]
+        carry = sum(point.funding_a for point in trailing)
+        spread = carry - sum(point.funding_b for point in trailing)
+        carry_basis = log(bar.mark_a / bar.lp.reference) if bar.mark_a else 0.0
+        cross_basis = log(bar.mark_b / bar.mark_a) if bar.mark_b else 0.0
+        features.append((carry, spread, carry_basis, cross_basis))
+    return features
+
+
+def comparable(target, reference, historical):
+    if target == CARRY:
+        rate, basis = 0, 2
+    elif target in (AB, BA):
+        rate, basis = 1, 3
+    else:
+        return True
+    return (abs(reference[rate] - historical[rate]) <= 0.0005
+            and abs(reference[basis] - historical[basis]) <= 0.005)
+
+
+def evidence(market, states, features, index, portfolio, targets, width, settings):
     now = market[index]
     period = settings.horizon
     mature = [j for j in range(WINDOW, index - period + 1, period)
@@ -67,7 +117,10 @@ def evidence(market, states, index, portfolio, targets, width, settings):
         return len(mature), {}
     edges = {target: [] for target in targets}
     for left in mature:
-        shadows = {target: deepcopy(portfolio) for target in ("stay", *targets)}
+        matched = [target for target in targets if comparable(target, features[index], features[left])]
+        if not matched:
+            continue
+        shadows = {target: deepcopy(portfolio) for target in ("stay", *matched)}
         for step, old in enumerate(market[left + 1:left + period + 1]):
             point = rebase(market[left], now, old)
             for target, book in shadows.items():
@@ -77,9 +130,17 @@ def evidence(market, states, index, portfolio, targets, width, settings):
                 if book.liquidations > portfolio.liquidations and book.mode != CASH:
                     book.trade(CASH, point, width)
         retained = shadows["stay"].value(point)
-        for target in edges:
+        for target in matched:
             edges[target].append(shadows[target].value(point) - retained)
-    return len(mature), score_candidates(edges, settings)
+    supported = {target: values for target, values in edges.items() if len(values) >= settings.min_samples}
+    scores = {}
+    for target, values in supported.items():
+        # Candidate-specific matching yields different sample lengths. Keep the
+        # correction across the full family of tested routes.
+        one = replace(settings, alpha=settings.alpha / len(targets))
+        scores[target] = score_candidates({target: values}, one)[target]
+        scores[target]["matched_samples"] = len(values)
+    return len(mature), scores
 
 
 def risk_scenarios(portfolio, market, reserve, floor, assumed_recovery):
@@ -107,11 +168,14 @@ def risk_scenarios(portfolio, market, reserve, floor, assumed_recovery):
     return scenarios
 
 
-def replay(market, start, width, settings, start_route=LP, automatic=True, fixed_reset=False):
+def replay(market, start, width, settings, start_route=LP, automatic=True, fixed_reset=False,
+           decision_metric="lower_net_usdc", risk_matched=None):
     limits, terms = RiskLimits(), Terms()
     budget = limits.lp_budget(INITIAL_CAPITAL)
     reserve = INITIAL_CAPITAL - budget
     _, states = market_states([m.lp for m in market], start, settings)
+    features = basis_features(market)
+    use_stop = automatic if risk_matched is None else risk_matched
     current = Sleeve(budget, terms)
     queued = (market[start - 1].timestamp, start_route, "bootstrap") if start_route != CASH else None
     locked = False
@@ -125,7 +189,7 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
         costs_before = current.costs
         current.observe(point)
         lost_leg = current.liquidations > liquidations_before
-        drawdown_stop = automatic and current.value(point) < settings.sleeve_stop_fraction * budget
+        drawdown_stop = use_stop and current.value(point) < settings.sleeve_stop_fraction * budget
         locked |= lost_leg or drawdown_stop
         received, queued = queued, None
         fill = None
@@ -134,15 +198,16 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
                 fill = "bar_gap"
             elif locked and received[1] != CASH:
                 fill = "risk_lock"
-            elif current.trade(received[1], point, width):
-                fill = "filled" if received[1] in (current.mode, RESET) else "closed_to_cash"
-                counts[received[1]] += 1
+            else:
+                fill = current.trade(received[1], point, width) or "quote_or_budget_veto"
+            if fill in ("filled", "closed_to_cash"):
+                counts[received[1] if fill == "filled" else CASH] += 1
                 if initial_stress is None and current.mode != CASH:
                     initial_stress = risk_scenarios(current, point, reserve, limits.floor_usd,
                                                     limits.reserve_recovery)
                 last_trade = index
-            else:
-                fill = "quote_or_budget_veto"
+            if current.liquidations > liquidations_before:
+                locked = True
 
         scores, count = {}, 0
         decision = "static_hold"
@@ -162,13 +227,14 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
                 targets = [route for route in ROUTES if route != current.mode and point.eligible(route)]
                 if current.lp and not current.lp.is_in_range:
                     targets.append(RESET)
-                count, scores = evidence(market, states, index, current, targets, width, settings)
+                count, scores = evidence(market, states, features, index, current, targets, width, settings)
                 if not scores:
                     decision = "insufficient_sample"
                 else:
-                    best = max(scores, key=lambda route: scores[route]["lower_net_usdc"])
-                    if scores[best]["lower_net_usdc"] > settings.min_edge_usdc:
-                        decision = "positive_lower_bound"
+                    best = max(scores, key=lambda route: scores[route][decision_metric])
+                    if scores[best][decision_metric] > settings.min_edge_usdc:
+                        decision = ("positive_lower_bound" if decision_metric == "lower_net_usdc"
+                                    else "positive_point_estimate")
                         queued = (point.timestamp, best, decision)
                     else:
                         decision = "insufficient_edge"
@@ -186,17 +252,29 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
             "funding_usdc": current.funding, "lp_fees_usdc": current.lp_fees,
             "execution_cost_usdc": current.costs - costs_before, "liquidations": current.liquidations,
             "decision": decision, "candidates": scores, "scenario_count": count,
+            "funding_a_24h": features[index][0], "funding_spread_24h": features[index][1],
+            "carry_basis_bps": 10_000 * features[index][2], "perp_spread_bps": 10_000 * features[index][3],
             "funding_a": point.funding_a, "funding_b": point.funding_b,
             "received": received, "queued": queued, "fill_status": fill,
         })
     last = rows[-1]
-    result = perf(rows, last["lp_fees_usdc"], None, None, None, counts[RESET])
+    result = perf(rows, last["lp_fees_usdc"], current.trade_fees, current.gas, current.turnover, counts[RESET])
     exit_book = deepcopy(current)
     closed = exit_book.mode == CASH or exit_book.trade(CASH, market[-1], width)
     exit_pnl = reserve + exit_book.value(market[-1]) - INITIAL_CAPITAL if closed else None
+    peak = budget
+    sleeve_drawdown = 0.0
+    for sleeve in [*(row["sleeve_usdc"] for row in rows), exit_book.value(market[-1])]:
+        peak = max(peak, sleeve)
+        sleeve_drawdown = max(sleeve_drawdown, 100 * (1 - sleeve / peak))
     result.update(funding_usdc=last["funding_usdc"], execution_cost_usdc=current.costs,
                   execution_mark_effect_usdc=current.execution_mark_effect,
                   pnl_if_closed_usdc=exit_pnl,
+                  turnover_if_closed_usdc=exit_book.turnover if closed else None,
+                  execution_cost_if_closed_usdc=exit_book.costs if closed else None,
+                  sleeve_drawdown_pct=sleeve_drawdown,
+                  signal_fills=sum(1 for row in rows if row["fill_status"] == "filled" and row["received"]
+                                   and row["received"][2] in ("positive_lower_bound", "positive_point_estimate")),
                   isolated_liquidations=last["liquidations"], modes=dict(Counter(r["mode"] for r in rows)),
                   actions=dict(counts), decision_counts=dict(Counter(r["decision"] for r in rows)),
                   first_entry_stress=initial_stress)
@@ -227,6 +305,26 @@ def checks():
     spot.observe(point)
     assert isclose(spot.value(point) - before, -spot.a.size * point.mark_a * point.funding_a)
     assert spot.trade(CASH, point, width)
+
+    opening_lp = Sleeve(1_000.0, terms)
+    assert opening_lp.trade(LP, point, width) == "filled"
+    gap = replace(point, lp=replace(point.lp, reference=point.lp.reference / 1.03))
+    assert not gap.eligible(LP) and gap.eligible(CASH)
+    opening_lp.observe(gap)
+    assert opening_lp.trade(CASH, gap, width) == "filled" and opening_lp.lp is None
+    distressed = Sleeve(1_000.0, terms)
+    assert distressed.trade(LP, point, width) == "filled"
+    with patch.object(distressed, "enter", return_value=False):
+        assert distressed.trade(CARRY, point, width) == "closed_to_cash" and distressed.mode == CASH
+
+    oracle = replace(point, funding_a=0.0, oracle_b=2_000.0, trade_b=2_510.0)
+    priced = Sleeve(1_000.0, terms)
+    assert priced.trade(BA, oracle, width)
+    assert isclose(priced.b.internal_state.entry_price, oracle.perp_fill("b", 1, terms.perp_fill_slippage))
+    assert priced.b.global_state.mark_price == oracle.mark_b
+    before = priced.value(oracle)
+    priced.observe(oracle)
+    assert isclose(priced.value(oracle) - before, -priced.b.size * oracle.oracle_b * oracle.funding_b)
 
     cross = Sleeve(1_000.0, terms)
     assert cross.trade(BA, point, width)
@@ -268,17 +366,51 @@ def source_digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def evaluation_folds(market, start, days):
+    stride = 24 * days
+    configured = Settings()
+    output = []
+    for left in range(start, len(market), stride):
+        right = min(left + stride, len(market))
+        if right - left < stride - 1:
+            break
+        sample = market[:right]
+        bars = [m.lp for m in sample]
+        width = select_width(bars, feature_series(bars), left, RiskLimits().lp_budget(INITIAL_CAPITAL))
+        policies = {
+            "factory": dict(start_route=CASH),
+            "point_estimate": dict(start_route=CASH, decision_metric="mean_net_usdc"),
+            "lp_same_stop": dict(automatic=False, risk_matched=True),
+            "tau_reset_same_stop": dict(automatic=False, fixed_reset=True, risk_matched=True),
+            "spot_perp_same_stop": dict(start_route=CARRY, automatic=False, risk_matched=True),
+            "cash": dict(start_route=CASH, automatic=False),
+        }
+        if market[left].mark_b is not None:
+            policies.update({route + "_same_stop": dict(start_route=route, automatic=False, risk_matched=True)
+                             for route in (AB, BA)})
+        results = {name: replay(sample, left, width, configured, **options)[1]
+                   for name, options in policies.items()}
+        output.append({"start": market[left].timestamp, "end": market[right - 1].timestamp,
+                       "width": width, "results": results})
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--history", type=Path)
     parser.add_argument("--basis", type=Path)
+    parser.add_argument("--execution", type=Path, help="Optional aligned trading and venue context quotes")
+    parser.add_argument("--execution-manifest", type=Path)
     parser.add_argument("--lending", type=Path, help="Optional verified Aave normalized-income endpoints")
     parser.add_argument("--test-start", default="2025-02-01")
     parser.add_argument("--start-cash", action="store_true", help="Wait in USDC for an admissible signal")
+    parser.add_argument("--fold-days", type=int, default=0, help="Independent walk-forward windows")
     parser.add_argument("--out", type=Path, default=Path("runs/course-factory"))
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--demo", action="store_true")
     args = parser.parse_args()
+    if args.fold_days < 0:
+        parser.error("--fold-days must be nonnegative")
     if args.check:
         checks()
         return
@@ -288,7 +420,7 @@ def main():
     else:
         if not args.history or not args.basis:
             parser.error("--history and --basis are required for an archived replay")
-        market = load_tape(args.history, args.basis)
+        market = load_tape(args.history, args.basis, args.execution)
         test = int(datetime.strptime(args.test_start, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
         start = next((i for i, m in enumerate(market) if m.timestamp == test), None)
         if start is None or start <= WINDOW + 2 or start >= len(market) - 1:
@@ -297,6 +429,13 @@ def main():
         width = select_width(bars, feature_series(bars), start, RiskLimits().lp_budget(INITIAL_CAPITAL))
         source = {"kind": "public_historical", "lp_sha256": source_digest(args.history),
                   "basis_sha256": source_digest(args.basis)}
+        if args.execution:
+            source["execution_sha256"] = source_digest(args.execution)
+        if args.execution_manifest:
+            provenance = json.loads(args.execution_manifest.read_text())
+            if provenance["execution_sha256"] != source.get("execution_sha256"):
+                parser.error("Execution manifest does not describe the supplied tape")
+            source["execution"] = provenance
 
     start_route = CASH if args.start_cash else LP
     rows, result = replay(market, start, width, Settings(), start_route=start_route)
@@ -332,6 +471,16 @@ def main():
     with (args.out / "decisions.jsonl").open("w") as stream:
         for tick in chain_rows(rows):
             stream.write(json.dumps(tick, allow_nan=False) + "\n")
+    if args.fold_days:
+        folds = evaluation_folds(market, start, args.fold_days)
+        (args.out / "folds.json").write_text(json.dumps(folds, indent=2, allow_nan=False) + "\n")
+        print("FOLD_SUMMARY", json.dumps([
+            {"start": fold["start"], "end": fold["end"], "width": fold["width"],
+             "results": {name: {metric: values[metric] for metric in
+                                 ("pnl_if_closed_usdc", "sleeve_drawdown_pct", "turnover_if_closed_usdc", "signal_fills")}
+                         for name, values in fold["results"].items()}}
+            for fold in folds
+        ], allow_nan=False))
     print(json.dumps(summary, indent=2, allow_nan=False))
 
 

@@ -1,0 +1,90 @@
+name: Course submission replay
+
+on:
+  push:
+    branches: [17-course-submission]
+    paths:
+      - 'scripts/course_entities.py'
+      - 'scripts/run_course_factory.py'
+      - 'scripts/get_course_execution.py'
+      - '.github/workflows/course-submission.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - period: february
+            data_run: 48669558107
+            data_artifact: course-basis-history
+            history: combined.csv
+            test_start: '2025-02-01'
+          - period: november
+            data_run: 48671098269
+            data_artifact: course-all-venues-november
+            history: history.csv
+            test_start: '2026-11-16'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ matrix.data_artifact }}
+          path: runs/submission-input
+          run-id: ${{ matrix.data_run }}
+          github-token: ${{ github.token }}
+      - if: matrix.period == 'february'
+        uses: actions/download-artifact@v7
+        with:
+          name: course-factory-replay
+          path: runs/old-february
+          run-id: 48670926255
+          github-token: ${{ github.token }}
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/run_course_factory.py --check
+      - name: Validate inputs and replay
+        env:
+          TAPE: ${{ matrix.history }}
+          START: ${{ matrix.test_start }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("runs/submission-input")
+          manifest = json.loads((root / "basis_manifest.json").read_text())
+          for file, field in ((os.environ["TAPE"], "input_sha256"), ("basis.csv", "basis_sha256")):
+              if hashlib.sha256((root / file).read_bytes()).hexdigest() != manifest[field]:
+                  raise SystemExit(f"Archive hash mismatch: {file}")
+          PY
+          if test -f runs/old-february/lending-february.json; then
+            cp runs/old-february/lending-february.json runs/submission-input/lending.json
+          fi
+          python scripts/get_course_execution.py --basis runs/submission-input/basis.csv --out runs/submission-input
+          args=()
+          if test -f runs/submission-input/lending.json; then
+            args=(--lending runs/submission-input/lending.json)
+          fi
+          python scripts/run_course_factory.py --history "runs/submission-input/$TAPE" \
+            --basis runs/submission-input/basis.csv --test-start "$START" \
+            --execution runs/submission-input/execution.csv \
+            --execution-manifest runs/submission-input/execution_manifest.json \
+            --start-cash --fold-days 5 --out runs/submission-replay "${args[@]}"
+          cp runs/submission-input/* runs/submission-replay/
+          git rev-parse HEAD > runs/submission-replay/commit.txt
+          pip freeze > runs/submission-replay/dependencies.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: submission-${{ matrix.period }}
+          path: runs/submission-replay/

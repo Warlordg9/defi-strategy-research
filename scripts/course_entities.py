@@ -26,6 +26,11 @@ class Market:
     funding_a: float = 0.0
     mark_b: float | None = None
     funding_b: float = 0.0
+    trade_a: float | None = None
+    trade_b: float | None = None
+    oracle_b: float | None = None
+    volume_a: float | None = None
+    volume_b: float | None = None
 
     @property
     def timestamp(self):
@@ -38,7 +43,14 @@ class Market:
         if route in (LP, RESET):
             return abs(log(self.lp.pool / spot)) <= max_gap
         marks = (self.mark_a,) if route == CARRY else (self.mark_a, self.mark_b)
-        return all(mark is not None and abs(log(mark / spot)) <= max_gap for mark in marks)
+        volumes = (self.volume_a,) if route == CARRY else (self.volume_a, self.volume_b)
+        return (all(mark is not None and abs(log(mark / spot)) <= max_gap for mark in marks)
+                and all(volume is None or volume >= 20_000 for volume in volumes))
+
+    def perp_fill(self, venue, quantity, slippage):
+        mark = self.mark_a if venue == "a" else self.mark_b
+        trade = self.trade_a if venue == "a" else self.trade_b
+        return (trade if trade is not None else mark) * (1 + slippage * (1 if quantity > 0 else -1))
 
 
 @dataclass(frozen=True)
@@ -46,10 +58,23 @@ class Terms:
     spot_trade_cost: float = 0.0012
     perp_a_trade_cost: float = 0.0007
     perp_b_trade_cost: float = 0.0008
+    perp_fill_slippage: float = 0.0002
     carry_spot_fraction: float = 0.40
     spread_leg_fraction: float = 0.32
     spread_margin_fraction: float = 0.45
     perp_max_leverage: float = 10.0
+
+
+class ExecutionPricedPerp(SimplePerpEntity):
+    """Use Fractal 1.4.0 accounting at the modeled fill, then restore valuation."""
+
+    def execute(self, quantity, price):
+        observed = self.global_state
+        self._global_state = replace(observed, mark_price=price, funding_rate=0.0)
+        try:
+            self.action_open_position(quantity)
+        finally:
+            self._global_state = observed
 
 
 class Sleeve:
@@ -61,11 +86,18 @@ class Sleeve:
         self.spot = None
         self.a = self.b = None
         self.funding = self.lp_fees = self.costs = 0.0
+        self.turnover = self.trade_fees = self.gas = 0.0
         self.execution_mark_effect = 0.0
         self.liquidations = 0
 
     def record_fill(self, action, notional, fee):
+        self.turnover += abs(notional)
+        self.trade_fees += fee
         self.costs += fee
+
+    def record_gas(self, gas):
+        self.gas += gas
+        self.costs += gas
 
     def value(self, market):
         if self.lp:
@@ -77,23 +109,29 @@ class Sleeve:
             self.lp_fees += observe_pool(self.lp, market.lp)
         if self.spot:
             self.spot.update_state(SimpleSpotExchangeGlobalState(close=market.lp.reference))
-        for entity, mark, rate in ((self.a, market.mark_a, market.funding_a),
-                                   (self.b, market.mark_b, market.funding_b)):
+        for entity, mark, rate, settlement in (
+            (self.a, market.mark_a, market.funding_a, market.mark_a),
+            (self.b, market.mark_b, market.funding_b, market.oracle_b),
+        ):
             if not entity:
                 continue
             if mark is None:
                 raise ValueError("Missing quote for a funded derivative leg")
             prior_size = entity.size
-            self.funding -= prior_size * mark * rate
-            entity.update_state(SimplePerpGlobalState(mark_price=mark, funding_rate=rate))
+            settlement = mark if settlement is None else settlement
+            self.funding -= prior_size * settlement * rate
+            entity.update_state(SimplePerpGlobalState(mark_price=mark, funding_rate=rate * settlement / mark))
             self.liquidations += int(prior_size != 0 and entity.size == 0)
 
-    def _perp_leg(self, cash, mark, qty, cost):
-        entity = SimplePerpEntity(trading_fee=cost, max_leverage=self.terms.perp_max_leverage)
+    def _perp_leg(self, cash, market, venue, qty, cost):
+        mark = market.mark_a if venue == "a" else market.mark_b
+        entity = ExecutionPricedPerp(trading_fee=cost, max_leverage=self.terms.perp_max_leverage)
         entity.attach_execution_recorder(self.record_fill)
         entity.update_state(SimplePerpGlobalState(mark_price=mark))
         entity.action_deposit(cash)
-        entity.action_open_position(qty)
+        entity.execute(qty, market.perp_fill(venue, qty, self.terms.perp_fill_slippage))
+        if entity.balance <= entity.maintenance_margin:
+            raise ValueError("Entry cannot support maintenance margin at the observed mark")
         return entity
 
     def enter(self, route, market, width):
@@ -108,7 +146,7 @@ class Sleeve:
             if not completed:
                 self.lp = None
                 return False
-            self.costs += gas
+            self.record_gas(gas)
             self.cash = 0.0
         elif route == CARRY:
             stake = self.cash * terms.carry_spot_fraction
@@ -117,7 +155,7 @@ class Sleeve:
             spot.update_state(SimpleSpotExchangeGlobalState(close=market.lp.reference))
             spot.action_deposit(stake)
             spot.action_buy(stake)
-            self.a = self._perp_leg(self.cash - stake, market.mark_a,
+            self.a = self._perp_leg(self.cash - stake, market, "a",
                                     -spot.internal_state.amount, terms.perp_a_trade_cost)
             self.spot = spot
             self.cash = 0.0
@@ -125,8 +163,8 @@ class Sleeve:
             sign = 1 if route == AB else -1
             q = self.cash * terms.spread_leg_fraction / max(market.mark_a, market.mark_b)
             margin = self.cash * terms.spread_margin_fraction
-            a = self._perp_leg(margin, market.mark_a, sign * q, terms.perp_a_trade_cost)
-            b = self._perp_leg(margin, market.mark_b, -sign * q, terms.perp_b_trade_cost)
+            a = self._perp_leg(margin, market, "a", sign * q, terms.perp_a_trade_cost)
+            b = self._perp_leg(margin, market, "b", -sign * q, terms.perp_b_trade_cost)
             self.a, self.b = a, b
             self.cash -= 2 * margin
         else:
@@ -136,12 +174,10 @@ class Sleeve:
 
     def liquidate_to_cash(self, market):
         if self.lp:
-            if not market.eligible(LP):
-                return False
             filled, gas = quoted_execution(self.lp, market.lp, "close", 0)
             if not filled:
                 return False
-            self.costs += gas
+            self.record_gas(gas)
             self.cash += self.lp.internal_state.cash
             self.lp = None
         if self.spot:
@@ -152,16 +188,19 @@ class Sleeve:
             entity = getattr(self, field)
             if entity:
                 if entity.size:
-                    entity.action_close_position()
-                if entity.balance < -1e-8:
-                    raise ValueError("The isolated account cannot pass debt to the reserve")
-                self.cash += entity.balance
+                    quantity = -entity.size
+                    entity.execute(quantity, market.perp_fill(field, quantity, self.terms.perp_fill_slippage))
+                # The generic model uses a limited-liability isolated account.
+                # An executable gap may exhaust collateral before the hourly mark does.
+                if entity.balance < 0:
+                    self.liquidations += 1
+                self.cash += max(0.0, entity.balance)
                 setattr(self, field, None)
         self.mode = CASH
         return True
 
     def trade(self, target, market, width):
-        if not market.eligible(target) or (self.mode == LP and not market.eligible(LP)):
+        if not market.eligible(target):
             return False
         before = self.value(market)
         costs_before = self.costs
@@ -171,18 +210,19 @@ class Sleeve:
             filled, gas = quoted_execution(self.lp, market.lp, "reset", width)
             if not filled:
                 return False
-            self.costs += gas
+            self.record_gas(gas)
         elif target != self.mode:
+            previous_liquidations = self.liquidations
             if not self.liquidate_to_cash(market):
                 return False
-            if target != CASH:
+            if target != CASH and self.liquidations == previous_liquidations:
                 self.enter(target, market, width)
         else:
             return False
         if self.cash < -1e-8:
             raise ValueError("Nonconserving execution")
         self.execution_mark_effect += self.value(market) - before + self.costs - costs_before
-        return True
+        return "filled" if target in (self.mode, RESET) else "closed_to_cash"
 
     def perp_exposures(self):
         return (self.a.size if self.a else 0.0, self.b.size if self.b else 0.0)

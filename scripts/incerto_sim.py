@@ -40,6 +40,7 @@ POLICIES = (
     Policy("barbell", 0.09, 0.01),
     Policy("guarded_barbell", 0.09, 0.01, uses_floor=True),
     Policy("guarded_options", 0.0, 0.01, uses_floor=True),
+    Policy("guarded_lp", 0.10, uses_floor=True),
     Policy("guarded_shared_reserve", 0.09, 0.01, uses_floor=True, exposed_reserve=1.0),
 )
 
@@ -222,17 +223,25 @@ def run(paths):
     quote = normalized_option_quote()
     rng_seed = SEED
     by_family = {}
+    paired_option_effect = {}
     repricing = {}
     for index, family in enumerate(FAMILIES):
         # The two jump families share exactly the same price paths.
         rng = Random(rng_seed + min(index, 2))
         samples = [market_path(rng, family) for _ in range(paths)]
-        by_family[family] = {
-            policy.name: summarize([evaluate(shocks, policy, quote) for shocks in samples])
+        outcomes = {
+            policy.name: [evaluate(shocks, policy, quote) for shocks in samples]
             for policy in POLICIES
         }
+        by_family[family] = {name: summarize(results) for name, results in outcomes.items()}
+        deltas = [option.wealth - lp.wealth for option, lp in zip(
+            outcomes["guarded_barbell"], outcomes["guarded_lp"], strict=True)]
+        paired_option_effect[family] = {
+            "mean_usd": mean(deltas), "median_usd": median(deltas),
+            "outperformance_pct": 100 * mean(delta > 0 for delta in deltas),
+        }
         if family in ("market_jumps", "joint_failures"):
-            for multiplier in (0.75, 1.0, 1.50, 2.0):
+            for multiplier in (0.25, 0.50, 0.75, 1.0, 1.50, 2.0):
                 repricing.setdefault(family, {})[str(multiplier)] = summarize([
                     evaluate(shocks, POLICIES[4], quote * multiplier) for shocks in samples
                 ])
@@ -245,6 +254,7 @@ def run(paths):
         "start_usd": START, "absorbing_floor_usd": FLOOR,
         "premium_per_spot_notional": quote, "policies": [asdict(p) for p in POLICIES],
         "families": by_family, "option_quote_sensitivity": repricing,
+        "paired_option_effect_vs_guarded_lp": paired_option_effect,
         "stress_cases": stresses, "mean_preserving_spread_usd": dispersion_effect(quote),
         "incentives_one_month_crash": sponsor_example(evaluate([Shock(0.5)], POLICIES[4], quote)),
     }

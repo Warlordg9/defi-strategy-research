@@ -151,7 +151,8 @@ def demo_market():
     rows = []
     for i in range(24 * 32):
         spot = 2500.0 if i < 12 * 37 + 8 else 2780.0 if i < 12 * 54 else 300.0
-        fees = 1500.0 if i < 12 * 54 else 0.0
+        # Stop fee accrual shortly after the reset so cash fees cannot mask the fixture's loss.
+        fees = 1500.0 if i < 12 * 42 else 0.0
         rows.append(Bar(1_735_689_600 + i * 3600, spot, spot, 0.0,
                         fees / 0.003, fees, 1e17))
     return rows
@@ -165,9 +166,9 @@ def checks():
     start = 12 * 35
     budget = RiskLimits().lp_budget(INITIAL_CAPITAL)
     rows, orders, _ = replay(bars, start, 0.025, budget, settings)
-    assert orders["open"] == 1 and orders["reset"] > 0 and orders["close"] == 1
+    assert orders["open"] == 1 and orders["reset"] > 0 and orders["close"] == 1, orders
     _, guard_orders, _ = replay(bars, start, 0.025, budget, settings, switch_enabled=False)
-    assert guard_orders["open"] == 1 and not guard_orders["reset"] and guard_orders["close"] == 1
+    assert guard_orders["open"] == 1 and not guard_orders["reset"] and guard_orders["close"] == 1, guard_orders
     assert any(row["decision_reason"] == "sleeve_stop" for row in rows)
     assert rows[-1]["risk_locked"] and rows[-1]["mode"] == "cash"
     assert all(row["reserve_usd"] == 9_000 and isclose(

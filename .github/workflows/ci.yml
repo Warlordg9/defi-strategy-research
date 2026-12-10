@@ -21,3 +21,9 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
       - run: python scripts/smoke_tau_reset.py
+      - run: python scripts/incerto_sim.py --verify-fractal
+      - run: python scripts/incerto_sim.py --paths 6000
+      - uses: actions/upload-artifact@v6
+        with:
+          name: incerto-simulation
+          path: runs/incerto/model.json

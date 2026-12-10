@@ -34,6 +34,8 @@ python scripts/run_course_factory.py --demo
 python scripts/run_course_factory.py --history runs/course-basis/combined.csv --basis runs/course-basis/basis.csv
 ```
 
+Флаг `--start-cash` задаёт второй вариант начального состояния. Фабрика начинает в USDC и открывает первую позицию только после статистического сигнала. По умолчанию сохраняется запуск из LP, чтобы сравнения предыдущих версий оставались воспроизводимыми.
+
 ### Историческая проверка за февраль 2025 года
 
 Торговый счёт — 1 000 USDC. Ниже итог после модельного закрытия всех ног. В сравнении доступны Uniswap V3, Binance ETHUSDC и отдельный контроль Aave V3. Источник второго perpetual вернул HTTP 403, поэтому в эту таблицу сравнение двух perpetual не входит.

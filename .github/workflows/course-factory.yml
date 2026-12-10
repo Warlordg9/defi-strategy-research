@@ -54,6 +54,9 @@ jobs:
           python scripts/run_course_factory.py --demo --out runs/course-factory/synthetic
           python scripts/run_course_factory.py --history runs/course-basis/combined.csv \
             --basis runs/course-basis/basis.csv --out runs/course-factory/february "${args[@]}"
+          python scripts/run_course_factory.py --history runs/course-basis/combined.csv \
+            --basis runs/course-basis/basis.csv --start-cash \
+            --out runs/course-factory/february-start-cash "${args[@]}"
           cp runs/course-basis/basis_manifest.json runs/course-factory/
           git rev-parse HEAD > runs/course-factory/commit.txt
           pip freeze > runs/course-factory/dependencies.txt

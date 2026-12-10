@@ -137,7 +137,7 @@ def replay(market, start, width, settings, start_route=LP, automatic=True, fixed
             elif current.trade(received[1], point, width):
                 fill = "filled" if received[1] in (current.mode, RESET) else "closed_to_cash"
                 counts[received[1]] += 1
-                if received[2] == "bootstrap":
+                if initial_stress is None and current.mode != CASH:
                     initial_stress = risk_scenarios(current, point, reserve, limits.floor_usd,
                                                     limits.reserve_recovery)
                 last_trade = index
@@ -274,6 +274,7 @@ def main():
     parser.add_argument("--basis", type=Path)
     parser.add_argument("--lending", type=Path, help="Optional verified Aave normalized-income endpoints")
     parser.add_argument("--test-start", default="2025-02-01")
+    parser.add_argument("--start-cash", action="store_true", help="Wait in USDC for an admissible signal")
     parser.add_argument("--out", type=Path, default=Path("runs/course-factory"))
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--demo", action="store_true")
@@ -297,7 +298,8 @@ def main():
         source = {"kind": "public_historical", "lp_sha256": source_digest(args.history),
                   "basis_sha256": source_digest(args.basis)}
 
-    rows, result = replay(market, start, width, Settings())
+    start_route = CASH if args.start_cash else LP
+    rows, result = replay(market, start, width, Settings(), start_route=start_route)
     controls = {
         "passive_v3" if route == LP else route:
         replay(market, start, width, Settings(), start_route=route, automatic=False)[1]
@@ -321,6 +323,7 @@ def main():
         source["lending_sha256"] = source_digest(args.lending)
     summary = {"input": source, "window_start": market[start].timestamp,
                "window_end": market[-1].timestamp, "width": width, "settings": asdict(Settings()),
+               "factory_initial_route": start_route,
                "first_mark_second_venue": market[start].mark_b is not None,
                "factory": result, "fixed_controls": controls,
                "ledger_head_sha256": audit_rows(chain_rows(rows))}

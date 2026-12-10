@@ -17,7 +17,7 @@ from geometry_market import Bar, POOL_FEE
 
 POOL = "0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8"  # USDC (token0) / WETH (token1)
 SWAP = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
-PORTAL = "https://portal.sqd.dev/datasets/ethereum-mainnet/stream"
+PORTAL = "https://portal.sqd.dev/datasets/ethereum-mainnet/finalized-stream"
 RPC = (
     "https://ethereum-rpc.publicnode.com",
     "https://mainnet.gateway.tenderly.co",
@@ -42,7 +42,9 @@ def download(url, body=None, attempts=3):
             if attempt == attempts - 1:
                 raise
             retry_after = error.headers.get("Retry-After", "") if isinstance(error, HTTPError) else ""
-            sleep(min(15, int(retry_after)) if retry_after.isdecimal() else 1 + 2 * attempt)
+            rate_limited = isinstance(error, HTTPError) and error.code in (429, 529)
+            delay = 5 if rate_limited else 1
+            sleep(min(30, int(retry_after)) if retry_after.isdecimal() else delay * (attempt + 1))
 
 
 def closest_block(timestamp):
@@ -52,17 +54,22 @@ def closest_block(timestamp):
 
 def read_blocks(bounds):
     first, last = bounds
-    response = download(PORTAL, {
-        "type": "evm", "fromBlock": first, "toBlock": last, "includeAllBlocks": True,
-        "fields": {"block": {"number": True, "timestamp": True}, "log": {
-            "logIndex": True, "data": True, "address": True, "topics": True,
-        }},
-        "logs": [{"address": [POOL], "topic0": [SWAP]}],
-    })
-    blocks = [json.loads(line) for line in response.splitlines() if line.strip()]
-    numbers = [int(block["header"]["number"]) for block in blocks]
-    if numbers != list(range(first, last + 1)):
-        raise ValueError(f"Incomplete SQD range {first}–{last}")
+    blocks = []
+    while first <= last:
+        response = download(PORTAL, {
+            "type": "evm", "fromBlock": first, "toBlock": last,
+            "fields": {"block": {"number": True, "timestamp": True}, "log": {
+                "logIndex": True, "data": True, "address": True, "topics": True,
+            }},
+            "logs": [{"address": [POOL], "topic0": [SWAP]}],
+        })
+        page = [json.loads(line) for line in response.splitlines() if line.strip()]
+        numbers = [int(block["header"]["number"]) for block in page]
+        # SQD includes the endpoints of every covered range, even without logs.
+        if not numbers or numbers[0] != first or numbers[-1] > last or numbers != sorted(set(numbers)):
+            raise ValueError(f"Bad SQD range response {first}–{last}")
+        blocks.extend(page)
+        first = numbers[-1] + 1
     return blocks
 
 
@@ -75,7 +82,7 @@ def rpc(method, args):
     issues = []
     for url in RPC:
         try:
-            replies = json.loads(download(url, body, attempts=1))
+            replies = json.loads(download(url, body, attempts=2))
             if isinstance(replies, dict):
                 replies = [replies]
             mapped = {row["id"]: row["result"] for row in replies if "result" in row}
@@ -178,7 +185,7 @@ def main():
     end_block = closest_block(END) + 30
     print(f"Reading finalized pool logs over blocks {begin_block}–{end_block}", flush=True)
     source, next_block, first_batch, read_batch = choose_source(begin_block, end_block)
-    chunk = 2_000
+    chunk = 4_000
     batches = [(n, min(n + chunk - 1, end_block)) for n in range(next_block, end_block + 1, chunk)]
     intervals = {}
 
@@ -211,7 +218,7 @@ def main():
 
     sources = {source}
     swap_count = accumulate(first_batch)
-    with ThreadPoolExecutor(max_workers=4) as executor:
+    with ThreadPoolExecutor(max_workers=2) as executor:
         for number, (blocks, used_source) in enumerate(executor.map(read_with_fallback, batches), 1):
             sources.add(used_source)
             swap_count += accumulate(blocks)

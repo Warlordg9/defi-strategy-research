@@ -17,7 +17,7 @@
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python scripts/run_course_factory.py --check
+python scripts/check_project.py
 python scripts/run_course_factory.py --demo
 ```
 

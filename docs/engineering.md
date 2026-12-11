@@ -94,6 +94,8 @@ docker run --rm --read-only -p 127.0.0.1:8090:8090 strategy-review
 
 Редактируйте [шаблон и стили](../review/web) и выполняйте `python3 -m review build`. [Сборщик](../review/build.py) сначала проверяет эталон. При изменении исторических входов сначала повторите [исследование](v4.md) и сделайте отдельный разбор отличий. В окружении полного эксперимента восстановите признаки командой `python scripts/export_review_features.py --root runs --out runs/rebuilt.json` и сравните с `examples/review/features.json`. Эталонные файлы не перезаписываются при обычной проверке.
 
+Для выпуска обновите снимок панели и PDF по результатам браузерного теста. Проверьте их визуально, сохраните как `docs/review.png` и `docs/review-report.pdf`, затем выполните `python3 -m review.distribution`. Тест `test_published_pack` сверяет каждый файл [архива](https://github.com/Warlordg9/defi-strategy-research/raw/refs/heads/main/docs/Strategy_Review.zip) с рабочей версией. После распаковки можно проверить файлы командой `shasum -a 256 -c SHA256SUMS`.
+
 ## Приёмка
 
 | Проверка | Ожидаемый результат | Где выполняется |

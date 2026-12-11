@@ -4,7 +4,7 @@
 
 Предполагаемый первый заказчик — руководитель исследований небольшой команды, которая отбирает систематические стратегии. Аналитик уже получает журналы из разных бэктестов, вручную сверяет расходы и каждый раз заново объясняет риск на встрече. Предлагаем проверить, можно ли заменить эту ручную сводку воспроизводимым отчётом.
 
-[Интерактивный пример](https://github.com/Warlordg9/defi-strategy-research/raw/refs/heads/main/docs/Strategy_Review.html) · [Пример журнала](../examples/review/ridge.csv) · [Формат данных](engineering.md) · [Сценарий показа](defense.md)
+[Демо в ZIP](https://github.com/Warlordg9/defi-strategy-research/raw/refs/heads/main/docs/Strategy_Review.zip) · [Пример журнала](../examples/review/ridge.csv) · [Формат данных](engineering.md) · [Сценарий показа](defense.md)
 
 ## Что получает заказчик
 

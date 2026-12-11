@@ -4,10 +4,12 @@ import json
 import threading
 import unittest
 from http.client import HTTPConnection
+from zipfile import ZipFile
 
 from review import core
 from review.api import PAGE, create_server
 from review.build import bundle
+from review.distribution import ARCHIVE, contents
 
 BASE = "2026-01-01T00:00:00Z,2026-01-06T00:00:00Z,10000,1,3.111111,1.1,5,6"
 LOSS = "2026-02-01T00:00:00Z,2026-02-06T00:00:00Z,10000,1,-7,2,4,5"
@@ -61,6 +63,13 @@ class Review(unittest.TestCase):
             core.parse(csv_bytes(BASE)),
             core.parse(b"\xef\xbb\xbf" + csv_bytes(BASE).replace(b"\n", b"\r\n")),
         )
+
+    def test_published_pack(self):
+        expected = contents()
+        with ZipFile(ARCHIVE) as archive:
+            self.assertEqual(archive.namelist(), list(expected))
+            for name, data in expected.items():
+                self.assertEqual(archive.read(name), data)
 
     def test_reference(self):
         ref = core.verify()

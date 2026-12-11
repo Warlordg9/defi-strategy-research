@@ -1,6 +1,6 @@
 # Пять минут на защиту
 
-Заранее скачайте [приложение](https://github.com/Warlordg9/defi-strategy-research/raw/refs/heads/main/docs/Strategy_Review.html) и [пример CSV](../examples/review/ridge.csv). Откройте HTML в браузере. Встроенный журнал работает без сети. Ссылку на методику открывайте при наличии подключения.
+Заранее скачайте [архив](https://github.com/Warlordg9/defi-strategy-research/raw/refs/heads/main/docs/Strategy_Review.zip). Распакуйте его и откройте Strategy_Review.html в браузере. Пример ridge.csv лежит рядом. Встроенный журнал работает без сети. Ссылку на методику открывайте при наличии подключения.
 
 ## 0:00–0:45 · Откуда взялся результат
 

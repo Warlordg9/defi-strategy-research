@@ -1,0 +1,10 @@
+# The offline replay verifies SHA-256 over these exact bytes on every platform.
+/docs/v4/*.json text eol=lf
+/docs/v4/*.jsonl text eol=lf
+/docs/v4-model.json text eol=lf
+/docs/Strategy_Review.html text eol=lf
+/examples/review/*.json text eol=lf
+/examples/review/*.csv text eol=lf
+/docs/Strategy_Review.zip binary
+/docs/review.png binary
+/docs/review-report.pdf binary

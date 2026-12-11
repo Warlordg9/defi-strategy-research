@@ -2,9 +2,9 @@
 
 **How much did trading add once the idle capital and execution costs were accounted for?** This offline tool lets a research team challenge a strategy before committing capital. The sample compares 20 alternatives on identical five-day windows. You can also evaluate your own fixed-capital CSV locally.
 
-[Download the offline app](https://github.com/Warlordg9/defi-strategy-research/raw/refs/heads/main/docs/Strategy_Review.html) · [One-page report](review-report.pdf) · [Sample CSV](../examples/review/ridge.csv) · [Reference JSON](../examples/review/expected.json)
+[Download the offline ZIP](https://github.com/Warlordg9/defi-strategy-research/raw/refs/heads/main/docs/Strategy_Review.zip) · [One-page report](review-report.pdf) · [Sample CSV](../examples/review/ridge.csv) · [Reference JSON](../examples/review/expected.json)
 
-The app and detailed research notes are in Russian. **Разобрать решение** opens a decision, **Стресс** applies the adverse assumptions, **Загрузить CSV** imports a statement and **Отчёт** lets you print the overview to PDF.
+Extract the ZIP and open Strategy_Review.html in a browser. The app and detailed research notes are in Russian. **Разобрать решение** opens a decision, **Стресс** applies the adverse assumptions, **Загрузить CSV** imports a statement and **Отчёт** lets you print the overview to PDF.
 
 ## Reproduce the sample
 

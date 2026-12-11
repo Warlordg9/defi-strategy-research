@@ -25,3 +25,5 @@ jobs:
       - run: python scripts/run_lp_project.py --check
       - run: python scripts/run_strategy_factory.py --check
       - run: python scripts/run_course_factory.py --check
+      - run: python scripts/run_active_validation.py --check
+      - run: python scripts/check_active_execution.py

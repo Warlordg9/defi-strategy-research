@@ -29,7 +29,7 @@ jobs:
           path: runs/active-reference
           run-id: 48736886582
           github-token: ${{ github.token }}
-      - run: python -m pip install eth-utils
+      - run: python -m pip install eth-utils 'eth-hash[pycryptodome]'
       - run: python -u scripts/audit_v3_fee_protocol.py --input runs/active-reference --out runs/fee-audit/protocol-fees.json
       - uses: actions/upload-artifact@v6
         with:

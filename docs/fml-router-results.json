@@ -8,7 +8,7 @@
   },
   "versions": {
     "numpy": "2.2.6",
-    "scikit-learn": "1.6.1",
+    "scikit-learn": "1.7.2",
     "fractal-defi": "1.4.0"
   },
   "rates_sha256": "69fff8833a370d1e437dbe3b42c870eb4dd7defcdddc08f0c1100d4d4819f8b0",
@@ -1065,5 +1065,5 @@
       "historical_entries": true
     }
   },
-  "full_result_sha256": "2e49cef4fc51193736ab4a65d07cc832b1548d95f43986309d9af836709e274a"
+  "full_result_sha256": "25db42fc6e45539d910df420696aabdb7828853412e97c0909150d1fd749eb7b"
 }

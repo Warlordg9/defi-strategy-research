@@ -119,7 +119,9 @@ def observe_hour(entity, bar, previous, events, stop, event_mode):
     return earned, marks, min(marks) < stop
 
 
-def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, lp_budget=None):
+def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, lp_budget=None, min_outside_hours=0):
+    if not isinstance(min_outside_hours, int) or min_outside_hours < 0:
+        raise ValueError("Invalid outside-range wait")
     if policy not in POLICIES or protocol not in PROTOCOLS:
         raise ValueError("Unknown experiment")
     cost, delay, event_mode = PROTOCOLS[protocol]
@@ -141,7 +143,7 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, l
     last_sleeve = budget
     locked = False
     rows = []
-    resets = band_changes = 0
+    resets = band_changes = outside_hours = 0
     peak, worst = budget, 0.0
     for index in range(start, end):
         bar = bars[index]
@@ -149,6 +151,7 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, l
         current_events = events.get(stamp, ())
         hourly_fees, marks, breach = observe_hour(entity, bar, bars[index - 1].pool, current_events,
                                                   .85 * budget, event_mode)
+        outside_hours = outside_hours + 1 if entity.is_position and not entity.is_in_range else 0
         locked |= breach
         fees += hourly_fees
         before_trade = marks[-1]
@@ -169,6 +172,7 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, l
                     gas += paid
                     last_trade = stamp
                     if order.action != "close":
+                        outside_hours = 0
                         if order.action == "reset":
                             resets += 1
                             band_changes += band != order.band
@@ -181,7 +185,8 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, l
               and stamp % COOLDOWN == 0 and stamp - last_trade >= COOLDOWN):
             desired = (next_band(states[index].hourly_vol_bps, band, lower, upper)
                        if policy == "adaptive" else policy.rsplit("_", 1)[1])
-            heuristic_reset = (not entity.is_in_range or policy == "periodic_balanced"
+            outside_reset = not entity.is_in_range and outside_hours >= min_outside_hours
+            heuristic_reset = (outside_reset or policy == "periodic_balanced"
                                or policy == "adaptive" and desired != band)
             should_reset = heuristic_reset if reset_schedule is None else stamp in reset_schedule
             if should_reset:

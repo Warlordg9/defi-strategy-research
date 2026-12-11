@@ -88,7 +88,7 @@ python scripts/run_course_factory.py --history runs/course-nov/history.csv \
 
 ## Дополнительные баллы
 
-К заявке на +3 приложены описание собственного правила, проверки и результаты. На +2 предложены повторно используемые симуляторы для публичного API Fractal, с тестами и документацией. [Заявка на согласование стратегии](custom-strategy-approval.md) · [PR в Fractal](https://github.com/Logarithm-Labs/fractal-defi/pull/171)
+К заявке на +3 приложены описание собственного правила, проверки и результаты. На +2 предложены повторно используемые симуляторы для Fractal. Для +1 подготовлено отдельное исправление обработки ошибок `eth_getLogs`. [Заявка на согласование стратегии](custom-strategy-approval.md) · [Симуляторы](https://github.com/Logarithm-Labs/fractal-defi/pull/171) · [Исправление RPC](https://github.com/Logarithm-Labs/fractal-defi/pull/172)
 
 - [Binance public data](https://github.com/binance/binance-public-data)
 - [Hyperliquid funding history](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals)

@@ -8,6 +8,7 @@
 - [Активная проверка: 30 окон, контроль времени перестроек и чувствительность к издержкам](docs/active-validation-results.md)
 - [Итоговые метрики активной проверки](docs/active-validation-results.json) · [Прежние метрики фабрики](docs/replay-results.json)
 - [Как воспроизвести результаты и собрать материалы для сдачи](docs/deliverables.md)
+- [Основания для дополнительных +1, +2 и +3](docs/deliverables.md#основания-для-дополнительных-баллов)
 - [Заявка на согласование собственной стратегии](docs/custom-strategy-approval.md)
 - [Проверки GitHub Actions](https://github.com/Warlordg9/defi-strategy-research/actions/workflows/course-submission.yml)
 

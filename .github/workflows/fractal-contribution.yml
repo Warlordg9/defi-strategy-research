@@ -1,0 +1,46 @@
+name: Fractal contribution verification
+
+on:
+  push:
+    branches:
+      - 23-fractal-verification
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: fractal-upstream
+    steps:
+      - name: Check out the exact proposed upstream commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Warlordg9/fractal-defi
+          ref: 157070f84c37c03c71856a2e619ee05b0f3ac001
+          path: fractal-upstream
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install Fractal and its development dependencies
+        id: install
+        run: python -m pip install -e ".[dev]"
+      - name: Test the existing and new price simulators
+        if: always() && steps.install.outcome == 'success'
+        run: python -m pytest -q tests/loaders/test_simulations_loaders.py tests/loaders/test_market_scenarios.py
+      - name: Run Ruff and pylint with Fractal configuration
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          ruff check fractal tests examples
+          pylint --disable=R --score=no fractal
+          pylint --rcfile=tests/.pylintrc --disable=R --score=no tests
+      - name: Run offline Fractal core suite
+        if: always() && steps.install.outcome == 'success'
+        run: python -m pytest -q -m core
+      - name: Build Fractal API documentation with warnings as errors
+        if: always() && steps.install.outcome == 'success'
+        run: make -C docs html SPHINXOPTS=-W

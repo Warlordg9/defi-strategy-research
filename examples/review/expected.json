@@ -1,0 +1,37 @@
+{
+  "schema": "review.v1",
+  "currency": "USDC",
+  "sha256": "ba77e753df9f605747fc67105c41a545246995d3b40bb1370f56f74fee4957b5",
+  "start": "2025-06-05T23:00:00Z",
+  "end": "2026-11-30T23:00:00Z",
+  "base": {
+    "windows": 89,
+    "entries": 15,
+    "winning_entries": 11,
+    "capital": "10000.000000",
+    "trade_net": "259.720297",
+    "cost": "19.098522",
+    "interest": "476.027401",
+    "net": "735.747698",
+    "benchmark": "484.273977",
+    "excess": "251.473721",
+    "best_month": "2025-06",
+    "without_best_month": "172.585363",
+    "drawdown_pct": 0.355843
+  },
+  "double_cost": {
+    "windows": 89,
+    "entries": 15,
+    "winning_entries": 9,
+    "capital": "10000.000000",
+    "trade_net": "240.621775",
+    "cost": "38.197044",
+    "interest": "476.027401",
+    "net": "716.649176",
+    "benchmark": "484.273977",
+    "excess": "232.375199",
+    "best_month": "2025-06",
+    "without_best_month": "156.090223",
+    "drawdown_pct": 0.367569
+  }
+}

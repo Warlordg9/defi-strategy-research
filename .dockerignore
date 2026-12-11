@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!review/
+!review/**
+!examples/
+!examples/review/
+!examples/review/**
+!docs/
+!docs/v4/
+!docs/v4/**
+!docs/v4-model.json
+!docs/Strategy_Review.html
+**/__pycache__/

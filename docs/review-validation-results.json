@@ -1,0 +1,651 @@
+{
+  "source": {
+    "treasury_url": "https://fred.stlouisfed.org/series/DGS3MO",
+    "rates_sha256": "5bcff15c65d2f8c5218df6916cdf1ab4da12ada4418e36d6f0c199bc7353f10d",
+    "fee_audit_sha256": "25e81107c20ef08ce295abf2d2dd3272e8458c50a1680bd7dd8d0a5072af71ad",
+    "archive_run": 48738363400
+  },
+  "months": {
+    "2025-03": {
+      "start": 1741219200,
+      "end": 1743375600,
+      "swap_logs": 17207,
+      "n": 5,
+      "mean_realized_hourly_vol_bps": 71.0505011797005,
+      "adaptive_pnl_usdc": -63.05140033682987,
+      "fixed_pnl_usdc": -32.19327138502681,
+      "delta_usdc": -30.858128951803064,
+      "adaptive_wins": 1
+    },
+    "2025-04": {
+      "start": 1743897600,
+      "end": 1746054000,
+      "swap_logs": 17152,
+      "n": 5,
+      "mean_realized_hourly_vol_bps": 85.78973099915495,
+      "adaptive_pnl_usdc": -28.52470927490358,
+      "fixed_pnl_usdc": -15.548241606096008,
+      "delta_usdc": -12.976467668807572,
+      "adaptive_wins": 1
+    },
+    "2025-05": {
+      "start": 1746489600,
+      "end": 1748646000,
+      "swap_logs": 16524,
+      "n": 5,
+      "mean_realized_hourly_vol_bps": 85.45403716493207,
+      "adaptive_pnl_usdc": -7.69434592362054,
+      "fixed_pnl_usdc": -0.1506010531634047,
+      "delta_usdc": -7.543744870457135,
+      "adaptive_wins": 2
+    },
+    "2026-07": {
+      "start": 1783296000,
+      "end": 1785452400,
+      "swap_logs": 14761,
+      "n": 5,
+      "mean_realized_hourly_vol_bps": 46.74567038468396,
+      "adaptive_pnl_usdc": -16.4524531874358,
+      "fixed_pnl_usdc": 2.8309660172890516,
+      "delta_usdc": -19.28341920472485,
+      "adaptive_wins": 0
+    },
+    "2026-08": {
+      "start": 1785974400,
+      "end": 1788130800,
+      "swap_logs": 13407,
+      "n": 5,
+      "mean_realized_hourly_vol_bps": 51.21583977739357,
+      "adaptive_pnl_usdc": -8.794553130947246,
+      "fixed_pnl_usdc": -0.18040536946123212,
+      "delta_usdc": -8.614147761486015,
+      "adaptive_wins": 0
+    },
+    "2026-09": {
+      "start": 1788652800,
+      "end": 1790809200,
+      "swap_logs": 18911,
+      "n": 5,
+      "mean_realized_hourly_vol_bps": 47.271029923924736,
+      "adaptive_pnl_usdc": -14.83463464553447,
+      "fixed_pnl_usdc": -3.2742682183212763,
+      "delta_usdc": -11.560366427213193,
+      "adaptive_wins": 0
+    }
+  },
+  "all": {
+    "n": 30,
+    "mean_realized_hourly_vol_bps": 64.58780157163163,
+    "adaptive_pnl_usdc": -23.225349416545253,
+    "fixed_pnl_usdc": -8.085970269129946,
+    "delta_usdc": -15.139379147415305,
+    "adaptive_wins": 4
+  },
+  "leave_one_month_out_delta_usdc": {
+    "2025-03": -11.995629186537753,
+    "2025-04": -15.571961443136852,
+    "2025-05": -16.658506002806938,
+    "2026-07": -14.310571135953396,
+    "2026-08": -16.444425424601164,
+    "2026-09": -15.855181691455728
+  },
+  "epochs": {
+    "2025": {
+      "n": 15,
+      "mean_realized_hourly_vol_bps": 80.76475644792917,
+      "adaptive_pnl_usdc": -33.090151845118,
+      "fixed_pnl_usdc": -15.964038014762075,
+      "delta_usdc": -17.126113830355923,
+      "adaptive_wins": 4
+    },
+    "2026": {
+      "n": 15,
+      "mean_realized_hourly_vol_bps": 48.41084669533409,
+      "adaptive_pnl_usdc": -13.360546987972505,
+      "fixed_pnl_usdc": -0.20790252349781896,
+      "delta_usdc": -13.152644464474687,
+      "adaptive_wins": 0
+    }
+  },
+  "entry_regimes": {
+    "high": {
+      "n": 5,
+      "mean_realized_hourly_vol_bps": 75.18703862971097,
+      "adaptive_pnl_usdc": 9.972092429714461,
+      "fixed_pnl_usdc": 18.179589116998976,
+      "delta_usdc": -8.207496687284515,
+      "adaptive_wins": 2
+    },
+    "middle": {
+      "n": 8,
+      "mean_realized_hourly_vol_bps": 47.783611325226346,
+      "adaptive_pnl_usdc": -14.164679164294583,
+      "fixed_pnl_usdc": 0.0015926707771001247,
+      "delta_usdc": -14.166271835071683,
+      "adaptive_wins": 0
+    },
+    "quiet": {
+      "n": 17,
+      "mean_realized_hourly_vol_bps": 69.37823314109313,
+      "adaptive_pnl_usdc": -37.253147725327835,
+      "fixed_pnl_usdc": -19.617046766182945,
+      "delta_usdc": -17.63610095914489,
+      "adaptive_wins": 2
+    }
+  },
+  "attribution": {
+    "adaptive": {
+      "pnl_usdc": -23.225349416545253,
+      "fees_usdc": 19.720601628899946,
+      "inventory_revaluation_usdc": -18.629813982892642,
+      "execution_mark_effect_usdc": -24.316137062552556,
+      "gas_usdc": 15.4,
+      "trade_fees_usdc": 8.68693241593132,
+      "turnover_usdc": 2481.980690266091
+    },
+    "fixed_balanced": {
+      "pnl_usdc": -8.085970269129946,
+      "fees_usdc": 19.002986343881098,
+      "inventory_revaluation_usdc": -12.742003348914668,
+      "execution_mark_effect_usdc": -14.346953264096378,
+      "gas_usdc": 9.2,
+      "trade_fees_usdc": 5.062282230020998,
+      "turnover_usdc": 1446.366351434571
+    },
+    "passive": {
+      "pnl_usdc": -4.334951239915582,
+      "fees_usdc": 15.742823815948169,
+      "inventory_revaluation_usdc": -10.737894134173827,
+      "execution_mark_effect_usdc": -9.339880921689923,
+      "gas_usdc": 6.0,
+      "trade_fees_usdc": 3.18899765633367,
+      "turnover_usdc": 911.1421875239057
+    }
+  },
+  "forecast_comparison": {
+    "all": {
+      "n": 120,
+      "rolling24": {
+        "qlike": 0.9633718510455418,
+        "mae_hourly_vol_bps": 24.7863008484158
+      },
+      "rolling72": {
+        "qlike": 0.8481638249405179,
+        "mae_hourly_vol_bps": 24.36232053255466
+      },
+      "ewma24_half_life": {
+        "qlike": 0.767205981239145,
+        "mae_hourly_vol_bps": 22.759132579058736
+      }
+    },
+    "2025-03": {
+      "n": 20,
+      "rolling24": {
+        "qlike": 0.4009252394821863,
+        "mae_hourly_vol_bps": 26.860752282709
+      },
+      "rolling72": {
+        "qlike": 0.34752166579912996,
+        "mae_hourly_vol_bps": 25.645982788691168
+      },
+      "ewma24_half_life": {
+        "qlike": 0.2929446931664526,
+        "mae_hourly_vol_bps": 23.170872713174305
+      }
+    },
+    "2025-04": {
+      "n": 20,
+      "rolling24": {
+        "qlike": 1.065962901565031,
+        "mae_hourly_vol_bps": 39.38933163514325
+      },
+      "rolling72": {
+        "qlike": 0.66234537633217,
+        "mae_hourly_vol_bps": 36.6394946534974
+      },
+      "ewma24_half_life": {
+        "qlike": 0.52032597146753,
+        "mae_hourly_vol_bps": 36.25280877050082
+      }
+    },
+    "2025-05": {
+      "n": 20,
+      "rolling24": {
+        "qlike": 0.4954738168029722,
+        "mae_hourly_vol_bps": 27.69827028292328
+      },
+      "rolling72": {
+        "qlike": 0.42047467334549976,
+        "mae_hourly_vol_bps": 26.70864483811926
+      },
+      "ewma24_half_life": {
+        "qlike": 0.40373470679065243,
+        "mae_hourly_vol_bps": 24.800921084045083
+      }
+    },
+    "2026-07": {
+      "n": 20,
+      "rolling24": {
+        "qlike": 0.6886700893787626,
+        "mae_hourly_vol_bps": 15.204113062414141
+      },
+      "rolling72": {
+        "qlike": 0.40003477301128043,
+        "mae_hourly_vol_bps": 15.154715929605873
+      },
+      "ewma24_half_life": {
+        "qlike": 0.3199108164391956,
+        "mae_hourly_vol_bps": 13.40250238867234
+      }
+    },
+    "2026-08": {
+      "n": 20,
+      "rolling24": {
+        "qlike": 2.338498108988272,
+        "mae_hourly_vol_bps": 18.225540949758635
+      },
+      "rolling72": {
+        "qlike": 2.6555921340627693,
+        "mae_hourly_vol_bps": 20.338993479933926
+      },
+      "ewma24_half_life": {
+        "qlike": 2.5254298033516873,
+        "mae_hourly_vol_bps": 18.97594360697145
+      }
+    },
+    "2026-09": {
+      "n": 20,
+      "rolling24": {
+        "qlike": 0.7907009500560263,
+        "mae_hourly_vol_bps": 21.339796877546487
+      },
+      "rolling72": {
+        "qlike": 0.6030143270922581,
+        "mae_hourly_vol_bps": 21.686091505480327
+      },
+      "ewma24_half_life": {
+        "qlike": 0.5408898962193515,
+        "mae_hourly_vol_bps": 19.951746910988426
+      }
+    }
+  },
+  "portfolios": {
+    "adaptive_idle": {
+      "mean_pnl_usdc": -23.225349416545253,
+      "mean_excess_usdc": -28.89292932522105,
+      "sharpe_5d_excess": -0.5694455182351451,
+      "es20_pnl_usdc": -101.2710002630502,
+      "loss_windows": 23,
+      "mean_hourly_drawdown_pct": 0.460493588513526
+    },
+    "adaptive_tbill": {
+      "mean_pnl_usdc": -18.12452749873703,
+      "mean_excess_usdc": -23.792107407412832,
+      "sharpe_5d_excess": -0.46928407230529723,
+      "es20_pnl_usdc": -96.1114112219543,
+      "loss_windows": 18,
+      "mean_hourly_drawdown_pct": 0.4390714650843645
+    },
+    "fixed_balanced_idle": {
+      "mean_pnl_usdc": -8.085970269129946,
+      "mean_excess_usdc": -13.753550177805746,
+      "sharpe_5d_excess": -0.31247314157676803,
+      "es20_pnl_usdc": -76.66162748007036,
+      "loss_windows": 14,
+      "mean_hourly_drawdown_pct": 0.38176139158359895
+    },
+    "fixed_balanced_tbill": {
+      "mean_pnl_usdc": -2.9851483513217274,
+      "mean_excess_usdc": -8.652728259997527,
+      "sharpe_5d_excess": -0.19676844606798746,
+      "es20_pnl_usdc": -71.40340830198818,
+      "loss_windows": 11,
+      "mean_hourly_drawdown_pct": 0.3690507385581254
+    },
+    "passive_idle": {
+      "mean_pnl_usdc": -4.334951239915582,
+      "mean_excess_usdc": -10.00253114859138,
+      "sharpe_5d_excess": -0.2155920939972747,
+      "es20_pnl_usdc": -73.11704725454082,
+      "loss_windows": 10,
+      "mean_hourly_drawdown_pct": 0.3233542547941766
+    },
+    "passive_tbill": {
+      "mean_pnl_usdc": 0.7658706778926379,
+      "mean_excess_usdc": -4.901709230783161,
+      "sharpe_5d_excess": -0.10570342378313836,
+      "es20_pnl_usdc": -68.05403355591069,
+      "loss_windows": 8,
+      "mean_hourly_drawdown_pct": 0.31413674150386056
+    },
+    "all_tbill": {
+      "mean_pnl_usdc": 5.667579908675799,
+      "mean_excess_usdc": 0.0,
+      "sharpe_5d_excess": null,
+      "es20_pnl_usdc": 5.264840182648401,
+      "loss_windows": 0,
+      "mean_hourly_drawdown_pct": 0.0
+    },
+    "all_tbill_mark": {
+      "mean_pnl_usdc": 5.293679801591134,
+      "mean_excess_usdc": -0.37390010708466537,
+      "sharpe_5d_excess": -0.31367696161320685,
+      "es20_pnl_usdc": 3.3934487854682325,
+      "loss_windows": 0,
+      "mean_hourly_drawdown_pct": 0.00529000665738022
+    },
+    "all_cash": {
+      "mean_pnl_usdc": 0.0,
+      "mean_excess_usdc": -5.667579908675799,
+      "sharpe_5d_excess": null,
+      "es20_pnl_usdc": 0.0,
+      "loss_windows": 0,
+      "mean_hourly_drawdown_pct": 0.0
+    }
+  },
+  "budgets": {
+    "1000": {
+      "stressed_reserve_usdc": {
+        "1.0": 9000.0,
+        "0.95": 8550.0,
+        "0.72": 6480.0
+      },
+      "adaptive": {
+        "mean_pnl_usdc": -18.12452749873703,
+        "mean_excess_usdc": -23.792107407412832,
+        "sharpe_5d_excess": -0.46928407230529723,
+        "es20_pnl_usdc": -96.1114112219543,
+        "loss_windows": 18,
+        "mean_hourly_drawdown_pct": 0.4390714650843645
+      },
+      "fixed_balanced": {
+        "mean_pnl_usdc": -2.9851483513217274,
+        "mean_excess_usdc": -8.652728259997527,
+        "sharpe_5d_excess": -0.19676844606798746,
+        "es20_pnl_usdc": -71.40340830198818,
+        "loss_windows": 11,
+        "mean_hourly_drawdown_pct": 0.3690507385581254
+      }
+    },
+    "1500": {
+      "stressed_reserve_usdc": {
+        "1.0": 8500.0,
+        "0.95": 8075.0,
+        "0.72": 6120.0
+      },
+      "adaptive": {
+        "mean_pnl_usdc": -22.37692611033181,
+        "mean_excess_usdc": -28.04450601900761,
+        "sharpe_5d_excess": -0.3686443196555903,
+        "es20_pnl_usdc": -138.99418709400703,
+        "loss_windows": 15,
+        "mean_hourly_drawdown_pct": 0.6338998346760997
+      },
+      "fixed_balanced": {
+        "mean_pnl_usdc": -2.7375634321100164,
+        "mean_excess_usdc": -8.405143340785816,
+        "sharpe_5d_excess": -0.1288379299882788,
+        "es20_pnl_usdc": -103.76226401020737,
+        "loss_windows": 10,
+        "mean_hourly_drawdown_pct": 0.5458948919839746
+      }
+    },
+    "2500": {
+      "stressed_reserve_usdc": {
+        "1.0": 7500.0,
+        "0.95": 7125.0,
+        "0.72": 5400.0
+      },
+      "adaptive": {
+        "mean_pnl_usdc": -29.30017602993755,
+        "mean_excess_usdc": -34.96775593861335,
+        "sharpe_5d_excess": -0.2882141656495555,
+        "es20_pnl_usdc": -216.80952487758202,
+        "loss_windows": 13,
+        "mean_hourly_drawdown_pct": 1.0243844333907288
+      },
+      "fixed_balanced": {
+        "mean_pnl_usdc": -2.2490452137349366,
+        "mean_excess_usdc": -7.916625122410736,
+        "sharpe_5d_excess": -0.0734280538690319,
+        "es20_pnl_usdc": -168.48426647456924,
+        "loss_windows": 10,
+        "mean_hourly_drawdown_pct": 0.9013411920073888
+      }
+    },
+    "5000": {
+      "stressed_reserve_usdc": {
+        "1.0": 5000.0,
+        "0.95": 4750.0,
+        "0.72": 3600.0
+      },
+      "adaptive": {
+        "mean_pnl_usdc": -49.041141524859654,
+        "mean_excess_usdc": -54.70872143353545,
+        "sharpe_5d_excess": -0.22537906399448898,
+        "es20_pnl_usdc": -423.26503060569513,
+        "loss_windows": 13,
+        "mean_hourly_drawdown_pct": 2.0095698531968544
+      },
+      "fixed_balanced": {
+        "mean_pnl_usdc": -1.0664734474707045,
+        "mean_excess_usdc": -6.734053356146501,
+        "sharpe_5d_excess": -0.0314232886946471,
+        "es20_pnl_usdc": -330.31426620089763,
+        "loss_windows": 10,
+        "mean_hourly_drawdown_pct": 1.7872666916992985
+      }
+    },
+    "9000": {
+      "stressed_reserve_usdc": {
+        "1.0": 1000.0,
+        "0.95": 950.0,
+        "0.72": 720.0
+      },
+      "adaptive": {
+        "mean_pnl_usdc": -80.79197078481347,
+        "mean_excess_usdc": -86.45955069348926,
+        "sharpe_5d_excess": -0.197870767880971,
+        "es20_pnl_usdc": -753.6903023282478,
+        "loss_windows": 13,
+        "mean_hourly_drawdown_pct": 3.577155089160186
+      },
+      "fixed_balanced": {
+        "mean_pnl_usdc": 0.7110057863621219,
+        "mean_excess_usdc": -4.956574122313674,
+        "sharpe_5d_excess": -0.01288552727937312,
+        "es20_pnl_usdc": -589.3163196130624,
+        "loss_windows": 10,
+        "mean_hourly_drawdown_pct": 3.1940151433368
+      }
+    }
+  },
+  "floor_usdc": 8000,
+  "max_sleeve_at_floor_usdc": {
+    "1.0": 2000.0,
+    "0.95": 1578.9473684210516,
+    "0.72": -1111.1111111111113
+  },
+  "treasury_quotes": [
+    {
+      "start": 1741219200,
+      "end": 1741647600,
+      "yield_quote_date": "2025-03-04",
+      "annual_pct": 4.34
+    },
+    {
+      "start": 1741651200,
+      "end": 1742079600,
+      "yield_quote_date": "2025-03-07",
+      "annual_pct": 4.34
+    },
+    {
+      "start": 1742083200,
+      "end": 1742511600,
+      "yield_quote_date": "2025-03-14",
+      "annual_pct": 4.33
+    },
+    {
+      "start": 1742515200,
+      "end": 1742943600,
+      "yield_quote_date": "2025-03-19",
+      "annual_pct": 4.33
+    },
+    {
+      "start": 1742947200,
+      "end": 1743375600,
+      "yield_quote_date": "2025-03-24",
+      "annual_pct": 4.33
+    },
+    {
+      "start": 1743897600,
+      "end": 1744326000,
+      "yield_quote_date": "2025-04-04",
+      "annual_pct": 4.28
+    },
+    {
+      "start": 1744329600,
+      "end": 1744758000,
+      "yield_quote_date": "2025-04-09",
+      "annual_pct": 4.35
+    },
+    {
+      "start": 1744761600,
+      "end": 1745190000,
+      "yield_quote_date": "2025-04-14",
+      "annual_pct": 4.33
+    },
+    {
+      "start": 1745193600,
+      "end": 1745622000,
+      "yield_quote_date": "2025-04-17",
+      "annual_pct": 4.34
+    },
+    {
+      "start": 1745625600,
+      "end": 1746054000,
+      "yield_quote_date": "2025-04-24",
+      "annual_pct": 4.32
+    },
+    {
+      "start": 1746489600,
+      "end": 1746918000,
+      "yield_quote_date": "2025-05-02",
+      "annual_pct": 4.33
+    },
+    {
+      "start": 1746921600,
+      "end": 1747350000,
+      "yield_quote_date": "2025-05-09",
+      "annual_pct": 4.34
+    },
+    {
+      "start": 1747353600,
+      "end": 1747782000,
+      "yield_quote_date": "2025-05-14",
+      "annual_pct": 4.41
+    },
+    {
+      "start": 1747785600,
+      "end": 1748214000,
+      "yield_quote_date": "2025-05-19",
+      "annual_pct": 4.39
+    },
+    {
+      "start": 1748217600,
+      "end": 1748646000,
+      "yield_quote_date": "2025-05-23",
+      "annual_pct": 4.36
+    },
+    {
+      "start": 1783296000,
+      "end": 1783724400,
+      "yield_quote_date": "2026-07-02",
+      "annual_pct": 3.82
+    },
+    {
+      "start": 1783728000,
+      "end": 1784156400,
+      "yield_quote_date": "2026-07-09",
+      "annual_pct": 3.83
+    },
+    {
+      "start": 1784160000,
+      "end": 1784588400,
+      "yield_quote_date": "2026-07-14",
+      "annual_pct": 3.84
+    },
+    {
+      "start": 1784592000,
+      "end": 1785020400,
+      "yield_quote_date": "2026-07-17",
+      "annual_pct": 3.85
+    },
+    {
+      "start": 1785024000,
+      "end": 1785452400,
+      "yield_quote_date": "2026-07-24",
+      "annual_pct": 3.96
+    },
+    {
+      "start": 1785974400,
+      "end": 1786402800,
+      "yield_quote_date": "2026-08-04",
+      "annual_pct": 3.89
+    },
+    {
+      "start": 1786406400,
+      "end": 1786834800,
+      "yield_quote_date": "2026-08-07",
+      "annual_pct": 3.87
+    },
+    {
+      "start": 1786838400,
+      "end": 1787266800,
+      "yield_quote_date": "2026-08-14",
+      "annual_pct": 3.86
+    },
+    {
+      "start": 1787270400,
+      "end": 1787698800,
+      "yield_quote_date": "2026-08-19",
+      "annual_pct": 3.86
+    },
+    {
+      "start": 1787702400,
+      "end": 1788130800,
+      "yield_quote_date": "2026-08-24",
+      "annual_pct": 3.87
+    },
+    {
+      "start": 1788652800,
+      "end": 1789081200,
+      "yield_quote_date": "2026-09-04",
+      "annual_pct": 3.91
+    },
+    {
+      "start": 1789084800,
+      "end": 1789513200,
+      "yield_quote_date": "2026-09-09",
+      "annual_pct": 3.95
+    },
+    {
+      "start": 1789516800,
+      "end": 1789945200,
+      "yield_quote_date": "2026-09-14",
+      "annual_pct": 4.11
+    },
+    {
+      "start": 1789948800,
+      "end": 1790377200,
+      "yield_quote_date": "2026-09-18",
+      "annual_pct": 4.14
+    },
+    {
+      "start": 1790380800,
+      "end": 1790809200,
+      "yield_quote_date": "2026-09-24",
+      "annual_pct": 4.24
+    }
+  ]
+}

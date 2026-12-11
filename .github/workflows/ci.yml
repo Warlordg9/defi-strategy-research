@@ -27,3 +27,4 @@ jobs:
       - run: python scripts/run_course_factory.py --check
       - run: python scripts/run_active_validation.py --check
       - run: python scripts/check_active_execution.py
+      - run: python scripts/analyze_review.py --check

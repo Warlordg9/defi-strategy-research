@@ -1,0 +1,67 @@
+name: Fractal RPC fix verification
+
+on:
+  push:
+    branches:
+      - 25-rpc-verification
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: fractal-upstream
+    steps:
+      - name: Check out the exact proposed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Warlordg9/fractal-defi
+          ref: 14711cdd82fa710061abb76fb8366372433fb291
+          path: fractal-upstream
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Install Fractal and its development dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Reproduce six calls for all seven cases on the base
+        run: |
+          baseline_dir="$RUNNER_TEMP/rpc-base"
+          git worktree add --detach "$baseline_dir" c460c5250adb4085f28fec535d5586eb667cd8ab
+          cp tests/loaders/test_rpc.py "$baseline_dir/tests/loaders/test_rpc.py"
+          cd "$baseline_dir"
+          export PYTHONPATH="$PWD"
+          python -c 'from pathlib import Path; import fractal.loaders.rpc as r; assert Path(r.__file__).is_relative_to(Path.cwd())'
+          if python -m pytest -q --maxfail=0 tests/loaders/test_rpc.py -k propagates_unrelated --junitxml="$RUNNER_TEMP/rpc-base.xml"; then
+            echo "Baseline unexpectedly passed"
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          root = ET.parse(os.path.join(os.environ["RUNNER_TEMP"], "rpc-base.xml"))
+          cases = root.findall(".//testcase")
+          assert len(cases) == 7
+          for case in cases:
+              failure = case.find("failure")
+              assert failure is not None and "Called 6 times" in failure.get("message", "")
+          print("Confirmed all seven cases made six calls on the base implementation.")
+          PY
+      - name: Verify the corrected RPC and loader paths
+        run: python -m pytest -q tests/loaders/test_rpc.py tests/loaders/test_log_reader_offline.py tests/loaders/test_uniswap_v3_swaps_loader.py
+      - name: Check repository Ruff and the changed files with pylint
+        run: |
+          ruff check fractal tests examples
+          pylint --disable=R --score=no fractal/loaders/rpc.py
+          pylint --rcfile=tests/.pylintrc --disable=R --score=no tests/loaders/test_rpc.py
+      - name: Run the offline core suite
+        run: python -m pytest -q -m core
+      - name: Build API documentation
+        run: make -C docs html SPHINXOPTS=-W

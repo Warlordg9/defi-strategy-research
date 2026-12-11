@@ -119,12 +119,14 @@ def observe_hour(entity, bar, previous, events, stop, event_mode):
     return earned, marks, min(marks) < stop
 
 
-def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None):
+def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, lp_budget=None):
     if policy not in POLICIES or protocol not in PROTOCOLS:
         raise ValueError("Unknown experiment")
     cost, delay, event_mode = PROTOCOLS[protocol]
     lower, upper, states = calibration(bars[:end], start)
-    budget = RiskLimits().lp_budget(INITIAL_CAPITAL)
+    budget = RiskLimits().lp_budget(INITIAL_CAPITAL) if lp_budget is None else lp_budget
+    if not isfinite(budget) or not 0 < budget <= INITIAL_CAPITAL:
+        raise ValueError("LP budget must be positive and within total capital")
     reserve = INITIAL_CAPITAL - budget
     entity = make_sleeve(budget, cost_multiplier=cost)
     fills = []
@@ -135,6 +137,8 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None):
     band = "balanced"
     last_trade = initial_signal - COOLDOWN
     fees = gas = 0.0
+    inventory = execution = 0.0
+    last_sleeve = budget
     locked = False
     rows = []
     resets = band_changes = 0
@@ -147,6 +151,8 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None):
                                                   .85 * budget, event_mode)
         locked |= breach
         fees += hourly_fees
+        before_trade = marks[-1]
+        inventory += before_trade - last_sleeve - hourly_fees
         for mark in marks:
             peak = max(peak, mark)
             worst = max(worst, 1 - mark / peak)
@@ -181,6 +187,8 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None):
             if should_reset:
                 queued = Order(stamp, stamp + delay, "reset", desired)
         nav = mark_position(entity, bar.reference)
+        execution += nav - before_trade
+        last_sleeve = nav
         peak = max(peak, nav)
         worst = max(worst, 1 - nav / peak)
         rows.append({"timestamp": stamp, "sleeve": nav, "nav": reserve + nav, "reserve": reserve,
@@ -190,9 +198,13 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None):
     # Mandatory modeled terminal liquidation, applied to all funded comparators.
     close, paid = quoted_execution(entity, bar, "close", WIDTHS[band]) if entity.is_position else (True, 0.0)
     value = mark_position(entity, bar.reference)
+    execution += value - last_sleeve
+    if not isclose(value - budget, fees + inventory + execution, abs_tol=1e-8):
+        raise ArithmeticError("LP attribution does not reconcile with terminal wealth")
     worst = max(worst, 1 - value / peak)
     return {"pnl_usdc": value - budget if close else None, "end_mark_usdc": rows[-1]["sleeve"],
             "sleeve_drawdown_pct": 100 * worst, "fees_usdc": fees, "gas_usdc": gas + paid,
+            "inventory_revaluation_usdc": inventory, "execution_mark_effect_usdc": execution,
             "trade_fees_usdc": sum(fee for _, fee in fills), "turnover_usdc": sum(size for size, _ in fills),
             "resets": resets, "band_changes": band_changes, "risk_locked": locked,
             "executed": {action: sum(row["fill"] == action for row in rows) for action in ("open", "reset", "close")},
@@ -215,6 +227,10 @@ def checks():
                    for row in rows if row["fill"])
     cash, _ = replay(bars, events, 120, len(bars), "cash", "primary")
     assert cash["pnl_usdc"] == cash["turnover_usdc"] == 0
+    sized, rows = replay(bars, events, 120, len(bars), "fixed_balanced", "primary", lp_budget=1500)
+    assert all(row["reserve"] == 8500 for row in rows)
+    assert isclose(sized["pnl_usdc"], sum(sized[k] for k in (
+        "fees_usdc", "inventory_revaluation_usdc", "execution_mark_effect_usdc")), abs_tol=1e-8)
     assert sum(replay(bars, events, 120, len(bars), "adaptive", "primary")[0]["executed"].values()) > 1
     print("Active-path, matched latency, causal prefix and reserve checks passed")
 

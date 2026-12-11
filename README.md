@@ -7,6 +7,7 @@
 - [Whitepaper в PDF](docs/DeFi_Strategy_Factory_Whitepaper.pdf) · [Текст работы](docs/whitepaper.md)
 - [Активная проверка: 30 окон, контроль времени перестроек и чувствительность к издержкам](docs/active-validation-results.md)
 - [Что меняется по периодам и режимам, казначейский ориентир, риск и цена резерва](docs/review-validation.md)
+- [Стресс-тест LP, funding, срочного базиса и резерва Aave](docs/route-stress-test.md)
 - [Итоговые метрики активной проверки](docs/active-validation-results.json) · [Прежние метрики фабрики](docs/replay-results.json)
 - [Как воспроизвести результаты и собрать материалы для сдачи](docs/deliverables.md)
 - [Основания для дополнительных +1, +2 и +3](docs/deliverables.md#основания-для-дополнительных-баллов)

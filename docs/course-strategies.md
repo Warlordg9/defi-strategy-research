@@ -88,7 +88,7 @@ python scripts/run_course_factory.py --history runs/course-nov/history.csv \
 
 ## Дополнительные баллы
 
-Сам факт реализации обоих направлений расширяет проект. По PDF +1 относится к проверенному PR во Fractal, +2 к существенному вкладу в библиотеку, +3 к custom-стратегии после согласования с организаторами. Комбинацию LP и basis с единым лимитом и статистическим выбором можно предложить как custom-стратегию. Для отдельного upstream-кандидата выделяются проверяемые адаптеры цен и funding либо единый контракт для портфеля с изолированными ногами. Согласование и приёмку нужно подтвердить отдельно.
+К заявке на +3 приложены описание собственного правила, проверки и результаты. На +2 предложены повторно используемые симуляторы для публичного API Fractal, с тестами и документацией. [Заявка на согласование стратегии](custom-strategy-approval.md) · [PR в Fractal](https://github.com/Logarithm-Labs/fractal-defi/pull/171)
 
 - [Binance public data](https://github.com/binance/binance-public-data)
 - [Hyperliquid funding history](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/perpetuals)

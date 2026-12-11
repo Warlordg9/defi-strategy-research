@@ -357,7 +357,12 @@ def checks():
     for second, expected in ((True, BA), (False, CARRY)):
         data = demo_tape(second)
         rows, result = replay(data, start, width, Settings())
+        assert rows[0]["mode"] == LP and rows[0]["fill_status"] == "filled"
         assert result["actions"].get(expected, 0) > 0, result["actions"]
+        switch = next(row for row in rows if row["mode"] == expected)
+        assert switch["fill_status"] == "filled" and switch["received"][1:] == (expected, "positive_lower_bound")
+        assert any(row["fill_status"] == "filled" and row["received"][1] == CASH
+                   and row["received"][2] in ("isolated_liquidation", "risk_stop") for row in rows)
         assert rows[-1]["mode"] == CASH and rows[-1]["decision"] == "risk_lock", (
             expected, result["actions"], rows[-1]["mode"], rows[-1]["decision"],
         )
@@ -370,7 +375,7 @@ def checks():
     scenarios = risk_scenarios(spot, point, 9000, 8000, .95)
     assert not scenarios["sleeve_lost_expected_reserve"]["floor_breached"]
     assert scenarios["sleeve_and_reserve_common_failure"]["floor_breached"]
-    print("Both basis routes selected, funding signs reconciled, isolated liquidation and reserve verified")
+    print("LP -> basis -> USDC verified for both basis routes, with funding, liquidation and reserve checks")
 
 
 def source_digest(path):

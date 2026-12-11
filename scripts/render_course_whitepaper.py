@@ -79,21 +79,28 @@ def data_table(lines):
 
 
 def chart(encoded):
+    unit, items = encoded.split(";", 1) if ";" in encoded else ("%", encoded)
     values = [(label, float(value)) for label, value in
-              [pair.split("=", 1) for pair in encoded.split("|")]]
+              [pair.split("=", 1) for pair in items.split("|")]]
     height = 16 * len(values) + 10
     plot = Drawing(WIDTH, height)
-    origin = 124
-    scale = (WIDTH - origin - 48) / max(1.0, max(value for _, value in values))
-    plot.add(Line(origin, 6, origin, height - 1, strokeColor=RULE))
+    left = 95
+    right = WIDTH - 70
+    negative = any(value < 0 for _, value in values)
+    zero = (left + right) / 2 if negative else left
+    span = right - zero
+    scale = span / max(1.0, max(abs(value) for _, value in values))
+    plot.add(Line(zero, 5, zero, height - 2, strokeColor=RULE))
     for i, (label, value) in enumerate(values):
         y = height - 13 - i * 16
         plot.add(String(0, y, label, fontName="Paper", fontSize=8, fillColor=MUTED))
         bar = value * scale
         if bar:
-            plot.add(Rect(origin, y - 1, bar, 7, fillColor=TEAL, strokeColor=None))
-        plot.add(String(origin + bar + 5, y, f"{value:.2f}%", fontName="Paper",
-                        fontSize=8, fillColor=INK))
+            color = TEAL if value > 0 else colors.HexColor("#9a513f")
+            plot.add(Rect(min(zero, zero + bar), y - 1, abs(bar), 7, fillColor=color, strokeColor=None))
+        shown = f"{value:+.2f}" if unit != "%" else f"{value:.2f}"
+        plot.add(String(right + 7, y, shown.replace(".", ",") + ("%" if unit == "%" else ""),
+                        fontName="Paper", fontSize=8, fillColor=INK))
     return plot
 
 

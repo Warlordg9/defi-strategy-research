@@ -5,7 +5,8 @@
 ## Материалы для проверки
 
 - [Whitepaper в PDF](docs/DeFi_Strategy_Factory_Whitepaper.pdf) · [Текст работы](docs/whitepaper.md)
-- [Итоговые метрики и происхождение данных](docs/replay-results.json)
+- [Активная проверка: 30 окон, контроль времени перестроек и чувствительность к издержкам](docs/active-validation-results.md)
+- [Итоговые метрики активной проверки](docs/active-validation-results.json) · [Прежние метрики фабрики](docs/replay-results.json)
 - [Как воспроизвести результаты и собрать материалы для сдачи](docs/deliverables.md)
 - [Проверки GitHub Actions](https://github.com/Warlordg9/defi-strategy-research/actions/workflows/course-submission.yml)
 

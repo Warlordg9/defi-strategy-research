@@ -13,6 +13,8 @@ Whitepaper содержит пять страниц. Текстовая верс
 
 ## Воспроизведение
 
+Актуальная проверка LP на шести месяцах, код, метрики, хеши и данные описаны в [результатах активной проверки](active-validation-results.md). Ниже размещены команды для исходного эксперимента из USDC, который также используется в диагностике отсутствия сделок.
+
 Используй артефакты `submission-february`, `submission-november` и `submission-october` из завершённого прогона [Course submission replay](https://github.com/Warlordg9/defi-strategy-research/actions/workflows/course-submission.yml). В артефактах находятся входы, SHA-256, `commit.txt`, `dependencies.txt`, `summary.json`, `folds.json` и журнал `decisions.jsonl`. Для каждого прогона используй указанную ревизию. У GitHub Actions ограничен срок хранения артефактов. Сохрани использованные наборы локально вместе с отправляемой работой.
 
 Пример для ноября. Для февраля замени `history.csv` на `combined.csv` и дату на `2025-02-01`. Для октября дата `2026-10-17`.
@@ -31,7 +33,7 @@ python scripts/run_course_factory.py \
 
 ## Приложение с транскриптом
 
-Возьми официальный экспорт данных через [настройки ChatGPT](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data). Локальный скрипт выбирает только указанные диалоги и сохраняет видимые сообщения активных ветвей. Прикрепи получившийся файл к сдаче отдельным приложением.
+Подготовленный транскрипт передаётся приватно отдельным файлом. Для обновления можно использовать экспорт данных через [настройки ChatGPT](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data). Локальный скрипт выбирает только указанные диалоги и сохраняет видимые сообщения активных ветвей. Прикрепи получившийся файл к сдаче отдельным приложением.
 
 ```bash
 python scripts/export_project_transcript.py export.zip --list DeFi

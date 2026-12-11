@@ -47,7 +47,12 @@ class Tape:
                      "swaps": meta["swap_logs"], "protocol_proof": proof}
         bars = load_history(path / "history.csv")
         events = load_events(path / "swap_events.csv", bars)
-        fraction = protocol_fraction(meta, proof)
+        if proof["changes"]:
+            from v4_fees import apply_schedule
+            bars, events = apply_schedule(meta, proof, bars, events, path / "swap_events.csv")
+            fraction = 1.0
+        else:
+            fraction = protocol_fraction(meta, proof)
         self.tapes = {k: lp_fee_tape(bars, events, fraction * v[0]) for k, v in FEES.items()}
         self.bars = self.tapes["base"][0]
         self.index = {bar.timestamp: i for i, bar in enumerate(bars)}

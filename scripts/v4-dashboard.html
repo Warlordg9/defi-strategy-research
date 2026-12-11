@@ -1,0 +1,40 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeFi Strategy Factory · 89 окон</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:30px 5%;max-width:1180px;background:#f3f5f2;color:#132f38;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.04em;margin:8px 0}h2{font-size:19px;margin:6px 0 14px}small,.muted,label{color:#506873}a{color:#006d6c}header,.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}header{font-weight:650;letter-spacing:.07em;color:#006d6c;border-bottom:1px solid #bdcecc;padding-bottom:12px}section,.tile{background:white;border:1px solid #dfe7e5;border-radius:12px;padding:20px;margin-top:16px}.tile{flex:1;min-width:170px}.big{font-size:27px;font-weight:650;white-space:nowrap;letter-spacing:-.02em}select{font:inherit;background:white;color:#163d46;border:1px solid #aebfbc;border-radius:7px;display:block;padding:9px;margin-top:4px;width:100%}label{flex:1;min-width:200px}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px}td,th{padding:9px 5px;border-bottom:1px solid #e8eeed;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:#52666e}svg{display:block;width:100%;height:auto}.green{color:#007667}.red{color:#b33420}.scroll{overflow:auto;max-height:420px}.hot{background:#e5f6ef}p{max-width:920px}.tag{color:#8e5813}button{font:inherit;font-weight:600;background:none;border:0;color:#006d6c;cursor:pointer;padding:0}footer{margin:20px 0}
+</style><header><span>DEFI STRATEGY FACTORY</span><span>06.2025 — 11.2026</span></header>
+<h1>Сколько добавила торговля?</h1>
+<p>Историческая симуляция на 10 000 USDC. Каждое окно длится пять дней. Резерв получает модельную ставку векселей США. Промежутки между окнами и реинвестирование исключены.</p>
+<div class="row"><label>Стратегия<select id="strategy"></select></label><label>Выборка<select id="period"><option value="all">Все 89 окон</option><option value="prior">Июнь — декабрь 2025 · 28</option><option value="known">Исходная выборка 2026 · 44</option><option value="extra25">Конец месяца 2025 · 7</option><option value="extra26">Конец месяца 2026 · 10</option></select></label><label>Исполнение<select id="scenario"><option value="base">Базовое</option><option value="stress">Стресс издержек</option></select></label></div>
+<div class="row" id="tiles"></div>
+<section><h2>Накопленный результат в USDC</h2><div class="row"><b class="green" id="legend"></b><span class="muted">┄ Весь капитал по ставке векселей</span></div>
+<svg viewBox="0 0 940 275" id="plot" role="img" aria-label="Накопленная прибыль по пятидневным окнам"></svg>
+<small>Ось X показывает число завершённых окон. Всплывающие подсказки у точек показывают дату сигнала. В стресс-тесте издержки спота удвоены. У других стратегий есть дополнительные шоки.</small></section>
+<section><h2>Сравнение стратегий</h2><div class="scroll"><table><thead><tr><th>Правило</th><th>Входы</th><th>Прибыль</th><th>Сверх ставки</th><th>Худшее превышение</th></tr></thead><tbody id="comparison"></tbody></table></div></section>
+<section><h2>Журнал входов</h2><div class="scroll"><table><thead><tr><th>Сигнал UTC</th><th>Маршрут</th><th>Векселя</th><th>Сверх ставки</th><th>Итого</th></tr></thead><tbody id="trades"></tbody></table></div></section>
+<footer>Все значения в USDC. Уровень ставки DGS3MO служит ориентиром. Доход от торговых операций без начисления процентов указан отдельной карточкой. В симуляции нет налогов, хранения и стоимости доступа к векселям. Опцион оценён по модели. Исторический результат не гарантирует прибыль.</footer>
+<a href="https://github.com/Warlordg9/defi-strategy-research/blob/main/docs/v4.md">Методика и ограничения</a>
+<script>
+const data=/*REPLAY*/[];
+const names={ridge:"ETH по Ridge с режимами",risk:"Фабрика с контролем риска",reserve:"Векселя",fixed:"Фиксированное правило",ucb:"LinUCB",thompson:"Thompson Sampling",geometry:"Геометрия рынка",dynamic:"Ridge с переменным размером",delay:"Ridge с задержкой",eth:"ETH в каждом окне",btc:"BTC в каждом окне",lp_signal:"LP по сигналам Ridge",lp:"LP в каждом окне",hedged:"LP с хеджем",vol_target:"Целевая волатильность",trend:"Тренд",pair:"Пара ETH/BTC",lending:"Кредитование USDC",basis:"Спот и фьючерс",call_proxy:"Опцион · модель"};
+const el=id=>document.getElementById(id),fmt=x=>(x>0?"+":"")+x.toFixed(2).replace(".",","),cls=x=>x<0?"red":"green";
+const keys=Object.keys(names),s=el('strategy');
+s.innerHTML=keys.map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('');
+function render(){
+ const k=s.value,p=el('period').value,c=el('scenario').value,rows=data.filter(r=>p==='all'||r.group===p);
+ const total=f=>rows.reduce((v,r)=>v+f(r),0),edge=(r,key)=>r.excess[c][key],bench=total(r=>r.benchmark),a=total(r=>edge(r,k)),active=rows.filter(r=>r.flags[k]),free=a+total(r=>r.flags[k]?r.benchmark*.1:0);
+ el('tiles').innerHTML=[['Прибыль портфеля',fmt(bench+a)],['Сверх ставки',fmt(a)],['Без процентов',fmt(free)],['Входы / окна',active.length+' / '+rows.length]].map(([label,v])=>'<div class="tile"><small>'+label+'</small><div class="big">'+v+'</div></div>').join('');
+ el('legend').textContent='━ '+names[k];
+ let path=[0],ref=[0];
+ rows.forEach(r=>{ref.push(ref.at(-1)+r.benchmark);path.push(path.at(-1)+r.benchmark+edge(r,k))});
+ let lo=Math.min(...path,...ref),hi=Math.max(...path,...ref),X=i=>77+839*i/rows.length,Y=v=>235-211*(v-lo)/(hi-lo||1);
+ let grid='';
+ for(let i=0;i<5;i++){let v=lo+i*(hi-lo)/4,y=Y(v);grid+='<path stroke="#dce5e3" d="M77 '+y+'H916"/><text x="68" y="'+(y+5)+'" text-anchor="end">'+Math.round(v)+'</text>';let j=Math.round(i*rows.length/4);grid+='<text x="'+X(j)+'" y="262" text-anchor="middle">'+j+'</text>'}
+ let poly=(arr,col,dash)=>'<polyline points="'+arr.map((v,i)=>X(i)+','+Y(v)).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-dasharray="'+dash+'"/>';
+ el('plot').innerHTML='<g fill="#52666e" font-size="15">'+grid+'</g>'+poly(path,'#007667','none')+poly(ref,'#8098a2','6 5')+rows.map((r,i)=>'<circle cx="'+X(i+1)+'" cy="'+Y(path[i+1])+'" r="4" fill="#007667" opacity="'+(r.flags[k]?1:.1)+'"><title>'+r.date+' · '+fmt(path[i+1])+'</title></circle>').join('');
+ el('comparison').innerHTML=keys.map(key=>{let v=total(r=>edge(r,key));return '<tr class="'+(key===k?'hot':'')+'"><td><button data-key="'+key+'">'+names[key]+'</button></td><td>'+total(r=>Number(r.flags[key]))+'</td><td>'+fmt(bench+v)+'</td><td class="'+cls(v)+'">'+fmt(v)+'</td><td>'+fmt(Math.min(...rows.map(r=>edge(r,key))))+'</td></tr>'}).join('');
+ el('trades').innerHTML=active.map(r=>'<tr><td>'+r.date+' 23:00</td><td>'+names[r.route[k]||k]+'</td><td>'+fmt(r.benchmark)+'</td><td class="'+cls(edge(r,k))+'">'+fmt(edge(r,k))+'</td><td>'+fmt(r.benchmark+edge(r,k))+'</td></tr>').join('')||'<tr><td>Нет входов</td></tr>';
+}
+el('comparison').onclick=e=>{if(e.target.dataset.key){s.value=e.target.dataset.key;render()}};
+document.querySelectorAll('select').forEach(x=>x.onchange=render);render();
+</script></html>

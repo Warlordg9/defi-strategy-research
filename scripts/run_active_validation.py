@@ -119,7 +119,7 @@ def observe_hour(entity, bar, previous, events, stop, event_mode):
     return earned, marks, min(marks) < stop
 
 
-def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, lp_budget=None, min_outside_hours=0):
+def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, lp_budget=None, min_outside_hours=0, inventory_sink=None):
     if not isinstance(min_outside_hours, int) or min_outside_hours < 0:
         raise ValueError("Invalid outside-range wait")
     if policy not in POLICIES or protocol not in PROTOCOLS:
@@ -191,6 +191,8 @@ def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None, l
             should_reset = heuristic_reset if reset_schedule is None else stamp in reset_schedule
             if should_reset:
                 queued = Order(stamp, stamp + delay, "reset", desired)
+        if inventory_sink is not None:
+            inventory_sink.append(entity.volatile_amount)
         nav = mark_position(entity, bar.reference)
         execution += nav - before_trade
         last_sleeve = nav

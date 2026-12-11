@@ -1,0 +1,44 @@
+name: Paper ETH monitor
+on:
+  schedule:
+    - cron: '17 0,6,12,18,23 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/paper-v4.yml', 'scripts/paper_v4.py', 'docs/v4-model.json']
+permissions:
+  contents: read
+concurrency:
+  group: paper-v4
+  cancel-in-progress: false
+jobs:
+  paper:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-fml.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: runs/paper/state.json
+          key: eth-v4-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            eth-v4-
+      - run: python -m pip install -r requirements-fml.txt eth-utils 'eth-hash[pycryptodome]'
+      - run: python scripts/paper_v4.py >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v4
+        with:
+          path: runs/paper/state.json
+          key: eth-v4-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-eth
+          path: runs/paper/state.json
+          retention-days: 90

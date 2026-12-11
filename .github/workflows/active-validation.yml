@@ -1,0 +1,65 @@
+name: Frozen active policy validation
+
+on:
+  push:
+    branches: [21-active-validation]
+    paths:
+      - 'docs/active-validation-protocol.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  historical:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        month: ['2025-03', '2025-04', '2025-05', '2026-07', '2026-08', '2026-09']
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      MONTH: ${{ matrix.month }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/run_active_validation.py --check
+      - run: python -u scripts/get_geometry_history.py --month "$MONTH" --source rpc --events --out runs/active-input
+      - run: |
+          python -u scripts/run_active_validation.py --input runs/active-input --out runs/active-result
+          cp runs/active-input/* runs/active-result/
+          git rev-parse HEAD > runs/active-result/commit.txt
+          pip freeze > runs/active-result/dependencies.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: active-${{ matrix.month }}
+          path: runs/active-result/
+
+  aggregate:
+    needs: historical
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: active-*
+          path: runs/all-months
+      - run: python -m pip install -r requirements.txt
+      - run: |
+          python -u scripts/summarize_active_validation.py --input runs/all-months --out runs/aggregate/active-results.json
+          git rev-parse HEAD > runs/aggregate/commit.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: active-aggregate
+          path: runs/aggregate/

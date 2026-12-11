@@ -1,0 +1,37 @@
+name: Audit V3 protocol fees
+
+on:
+  push:
+    branches: [21-active-validation]
+    paths:
+      - 'scripts/audit_v3_fee_protocol.py'
+      - '.github/workflows/v3-fee-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fees:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: 'active-20*'
+          path: runs/active-reference
+          run-id: 48736886582
+          github-token: ${{ github.token }}
+      - run: python -m pip install eth-utils 'eth-hash[pycryptodome]'
+      - run: python -u scripts/audit_v3_fee_protocol.py --input runs/active-reference --out runs/fee-audit/protocol-fees.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: v3-protocol-fees
+          path: runs/fee-audit/

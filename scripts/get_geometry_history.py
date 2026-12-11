@@ -200,6 +200,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("runs/geometry"))
     parser.add_argument("--source", choices=("auto", "rpc"), default="auto",
                         help="Use archive JSON-RPC directly when SQD is overloaded")
+    parser.add_argument("--events", action="store_true", help="Also publish normalized per-swap observations")
     args = parser.parse_args()
     date = datetime.strptime(args.month, "%Y-%m").replace(tzinfo=timezone.utc)
     month = date.strftime("%Y-%m")
@@ -209,6 +210,8 @@ def main():
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
     archive = download(archive_url)
+    if args.events and hashlib.sha256(archive).hexdigest() != download(archive_url + ".CHECKSUM").decode().split()[0]:
+        raise ValueError("Binance spot archive checksum mismatch")
     closes = binance_closes(archive, month, start, end)
     begin_block = closest_block(start - 12 * 3600) - 30
     end_block = closest_block(end) + 30
@@ -220,6 +223,7 @@ def main():
     chunk = 4_000
     batches = [(n, min(n + chunk - 1, end_block)) for n in range(next_block, end_block + 1, chunk)]
     intervals = {}
+    events = []
 
     def accumulate(blocks):
         count = 0
@@ -236,7 +240,11 @@ def main():
                 entry[2] += flow
                 entry[3] += volume
                 entry[4] += fee
-                count += start <= timestamp < end
+                if timestamp >= start:
+                    count += 1
+                    if args.events:
+                        events.append((timestamp, int(block["header"]["number"]), int(log_event["logIndex"]),
+                                       price, liquidity, volume, fee))
         return count
 
     def read_with_fallback(bounds):
@@ -283,6 +291,13 @@ def main():
         "train_start_utc_unix": start, "test_start_utc_unix": start + 15 * 86400,
         "end_utc_unix": end,
     }
+    if args.events:
+        event_file = out / "swap_events.csv"
+        with event_file.open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("timestamp", "block", "log_index", "pool", "liquidity", "volume", "fees"))
+            writer.writerows(events)
+        manifest["event_sha256"] = hashlib.sha256(event_file.read_bytes()).hexdigest()
     (out / "history_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps(manifest, indent=2))
 

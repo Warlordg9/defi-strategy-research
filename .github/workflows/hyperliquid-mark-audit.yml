@@ -1,0 +1,46 @@
+name: Hyperliquid mark audit
+
+on:
+  push:
+    branches: [21-active-validation]
+    paths:
+      - 'scripts/audit_hyperliquid_marks.py'
+      - '.github/workflows/hyperliquid-mark-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  marks:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - period: october
+            month: '2026-10'
+          - period: november
+            month: '2026-11'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      MONTH: ${{ matrix.month }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: submission-${{ matrix.period }}
+          path: runs/old-input
+          run-id: 48673380435
+          github-token: ${{ github.token }}
+      - run: python scripts/audit_hyperliquid_marks.py --source runs/old-input --month "$MONTH" --out runs/mark-audit
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mark-audit-${{ matrix.period }}
+          path: runs/mark-audit/

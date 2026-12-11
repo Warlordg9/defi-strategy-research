@@ -1,0 +1,58 @@
+name: Replay active policy with protocol fees
+
+on:
+  push:
+    branches: [21-active-validation]
+    paths:
+      - '.github/workflows/active-corrected.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audited:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: 'active-20*'
+          path: runs/active-reference
+          run-id: 48736886582
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: v3-protocol-fees
+          path: runs/fee-audit
+          run-id: 48737918293
+          github-token: ${{ github.token }}
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/run_active_validation.py --check
+      - run: python scripts/check_active_execution.py
+      - run: |
+          for input in runs/active-reference/active-20*; do
+            output="runs/corrected/${input##*/}"
+            python -u scripts/run_active_validation.py --input "$input" --out "$output" \
+              --protocol-audit runs/fee-audit/protocol-fees.json
+            cp "$input"/history.csv "$input"/swap_events.csv "$output"/
+          done
+          python -u scripts/summarize_active_validation.py --input runs/corrected --out runs/combined/active-results.json
+          python -u scripts/audit_active_timing.py --input runs/corrected --out runs/combined/timing.json
+          cp runs/fee-audit/protocol-fees.json runs/combined/
+          git rev-parse HEAD > runs/combined/commit.txt
+          pip freeze > runs/combined/dependencies.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: active-fee-corrected
+          path: |
+            runs/corrected/*/summary.json
+            runs/corrected/*/decisions.jsonl
+            runs/combined/

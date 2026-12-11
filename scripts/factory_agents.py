@@ -83,11 +83,12 @@ def proposals(entity, settings):
     return choices
 
 
-def make_sleeve(budget):
+def make_sleeve(budget, *, cost_multiplier=1.0):
     entity = UniswapV3LPEntity(UniswapV3LPConfig(
         token0_decimals=6, token1_decimals=18, notional_side="token0",
-        pool_fee_rate=POOL_FEE, slippage_pct=SLIPPAGE, fee_model="aggregate",
-        gas_cost_per_mint=3, gas_cost_per_burn=2, gas_cost_per_collect=1,
+        pool_fee_rate=POOL_FEE, slippage_pct=SLIPPAGE * cost_multiplier, fee_model="aggregate",
+        gas_cost_per_mint=3 * cost_multiplier, gas_cost_per_burn=2 * cost_multiplier,
+        gas_cost_per_collect=1 * cost_multiplier,
     ))
     entity.action_deposit(budget)
     return entity

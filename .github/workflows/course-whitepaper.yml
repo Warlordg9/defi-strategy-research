@@ -2,7 +2,7 @@ name: Build course whitepaper
 
 on:
   push:
-    branches: [17-course-submission]
+    branches: [21-active-validation]
     paths:
       - 'docs/whitepaper.md'
       - 'scripts/render_course_whitepaper.py'
@@ -33,4 +33,4 @@ jobs:
           git add docs/DeFi_Strategy_Factory_Whitepaper.pdf
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Save five-page course whitepaper PDF"
-          git push origin HEAD:refs/heads/17-course-submission
+          git push origin HEAD:refs/heads/21-active-validation

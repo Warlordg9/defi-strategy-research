@@ -21,6 +21,8 @@ Whitepaper содержит пять страниц. Текстовая верс
 
 ## Воспроизведение
 
+Разбор [периодов, атрибуции PnL, оценки прогноза и размеров резерва](review-validation.md) воспроизводится [отдельным workflow](../.github/workflows/review-validation.yml). Краткие агрегаты опубликованы в [review-validation-results.json](review-validation-results.json). Архив `review-evidence` содержит ставки DGS3MO, их SHA-256, 30 записей по окнам и версии окружения.
+
 Актуальная проверка LP на шести месяцах, код, метрики, хеши и данные описаны в [результатах активной проверки](active-validation-results.md). Ниже размещены команды для исходного эксперимента из USDC, который также используется в диагностике отсутствия сделок.
 
 Используй артефакты `submission-february`, `submission-november` и `submission-october` из завершённого прогона [Course submission replay](https://github.com/Warlordg9/defi-strategy-research/actions/workflows/course-submission.yml). В артефактах находятся входы, SHA-256, `commit.txt`, `dependencies.txt`, `summary.json`, `folds.json` и журнал `decisions.jsonl`. Для каждого прогона используй указанную ревизию. У GitHub Actions ограничен срок хранения артефактов. Сохрани использованные наборы локально вместе с отправляемой работой.

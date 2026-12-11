@@ -48,6 +48,12 @@ def carry(capital, annual_pct, hours):
     return capital * (annual_pct / 100) * hours / (365 * 24)
 
 
+def bill_value(capital, opening_rate, mark_rate, hours):
+    opening_maturity = 91 / 365
+    remaining = opening_maturity - hours / (365 * 24)
+    return capital * (1 + opening_rate / 100 * opening_maturity) / (1 + mark_rate / 100 * remaining)
+
+
 def drawdown(values):
     peak = INITIAL_CAPITAL
     worst = 0.0
@@ -186,6 +192,10 @@ def evaluate(input_root, corrected_root, audit_path, rates_path):
                         stats, rows = replay(bars, events, start, end, policy, "primary", lp_budget=budget)
                         sizes[str(budget)][policy] = portfolio(stats, rows, budget, rate, True)
             views["all_tbill"] = {"pnl_usdc": carry(INITIAL_CAPITAL, rate, FOLD), "hourly_drawdown_pct": 0.0}
+            mark_rates = [opening_yield(dates, yields, bars[i].timestamp)[1] for i in range(start, end)]
+            bill_marks = [bill_value(INITIAL_CAPITAL, rate, y, t) for t, y in enumerate(mark_rates, start=1)]
+            views["all_tbill_mark"] = {"pnl_usdc": bill_marks[-1] - INITIAL_CAPITAL,
+                                       "hourly_drawdown_pct": drawdown(bill_marks)}
             views["all_cash"] = {"pnl_usdc": 0.0, "hourly_drawdown_pct": 0.0}
             window = {"month": month, "start": archived["start"], "end": archived["end"],
                       "yield_quote_date": quote_date, "annual_pct": rate, "entry_regime": regime,
@@ -229,6 +239,7 @@ def checks():
     opening = int(datetime(2025, 3, 4, 23, tzinfo=timezone.utc).timestamp())
     assert opening_yield(dates, dict(zip(dates, (4.0, 9.0), strict=True)), opening) == ("2025-03-03", 4.0)
     assert isclose(carry(10_000, 4.0, 120), 400 * 5 / 365)
+    assert bill_value(10_000, 4.0, 4.0, 120) > 10_000 > bill_value(10_000, 4.0, 5.0, 120)
     records = [{"pnl_usdc": int(v), "hourly_drawdown_pct": 0.0} for v in (-5, 4, 5, 6, 8)]
     assert risk(records, [4] * 5)["es20_pnl_usdc"] == -5
     assert risk(records, [r["pnl_usdc"] for r in records])["sharpe_5d_excess"] is None

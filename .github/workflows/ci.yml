@@ -29,3 +29,5 @@ jobs:
       - run: python scripts/check_active_execution.py
       - run: python scripts/analyze_review.py --check
       - run: python scripts/stress_test_strategies.py --check
+      - run: python -m pip install -r requirements-fml.txt
+      - run: python scripts/run_fml_router.py --check

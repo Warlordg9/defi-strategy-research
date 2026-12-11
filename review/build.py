@@ -27,9 +27,9 @@ def bundle():
                 "rate",
                 "rate_date",
                 "warning",
+                "decisions",
             )
         }
-        x["route"] = {k: d[0] for k, d in r["decisions"].items()}
         rows.append(x)
     data = dict(
         ref=ref,

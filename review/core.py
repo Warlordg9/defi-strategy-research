@@ -198,6 +198,18 @@ def replay():
         cost = 500 * 0.00125 * (1 + ratio) if active else 0
         for key, mult in [("base", 1), ("stress", 2)]:
             close(gross - cost * mult + interest - bm, r["excess"][key]["ridge"])
+        if set(r["decisions"]) != {"fixed", "ucb", "thompson", "risk"}:
+            raise ValueError("incomplete agent set")
+        for agent, (winner, scores) in r["decisions"].items():
+            if (
+                scores.get("reserve") != 0
+                or not all(math.isfinite(x) for x in scores.values())
+                or max(scores, key=scores.get) != winner
+                or r["flags"][agent] != (winner != "reserve")
+            ):
+                raise ValueError(f"inconsistent route: {agent}")
+            for outcomes in r["excess"].values():
+                close(outcomes[agent], outcomes[winner])
         lines.append(
             ",".join(
                 [

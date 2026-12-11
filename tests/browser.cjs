@@ -22,17 +22,22 @@ const assert = require("node:assert/strict");
     assert.match(await text("#metrics"), /251,47/);
     fs.mkdirSync("runs/browser", { recursive: true });
     await p.screenshot({ path: "runs/browser/overview.png", fullPage: true });
-    await p.pdf({
+    const pdf = await p.pdf({
       path: "runs/browser/report.pdf",
       preferCSSPageSize: true,
       printBackground: true,
     });
+    assert.equal(
+      (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length,
+      1,
+      "A4 report",
+    );
     await p.click("#stress");
     assert.match(await text("#metrics"), /232,38/);
     await p.click("#base");
     await p.click("#explore");
     assert.match(await text("#dialogBody"), /51,06/);
-    await p.click("summary");
+    await p.click("details:first-of-type summary");
     assert.match(await text("#dialogBody"), /19,35/);
     await p.click("#next");
     assert.match(await text("#dialogBody"), /Резерв/);
@@ -41,6 +46,12 @@ const assert = require("node:assert/strict");
     assert.equal(await p.locator("#rank tr").count(), 20);
     await p.click("[data-key=risk] button");
     assert.match(await text("#tests"), /−27,16/);
+    await p.click("#explore");
+    assert.match(await text("#dialogBody"), /20.06.2025/);
+    await p.click("#agents summary");
+    assert.match(await text("#agents"), /−15,73/);
+    assert.equal(await p.locator(".agent").count(), 4);
+    await p.click("#close");
     await p.click("[data-page=log]");
     await p.click("#only");
     assert.equal(await p.locator("#records tr").count(), 69);
@@ -85,6 +96,26 @@ const assert = require("node:assert/strict");
     assert.match(await text("#metrics"), /251,47/);
     await p.click("#stress");
     assert.match(await text("#metrics"), /232,38/);
+    assert.match(await text("#proof"), /ba77e753df9f/);
+    const audit = JSON.parse(fs.readFileSync("examples/review/expected.json"));
+    for (const [mode, expected] of [
+      ["base", audit.base],
+      ["stress", audit.double_cost],
+    ]) {
+      const actual = await p.evaluate((mode) => summary("client", mode), mode);
+      for (const [a, b] of Object.entries({
+        net: "net",
+        trade: "trade_net",
+        interest: "interest",
+        edge: "excess",
+        without: "without_best_month",
+        benchmark: "benchmark",
+      }))
+        assert.equal(actual[a].toFixed(6), expected[b]);
+      assert.equal(actual.best, expected.best_month);
+      assert.equal(actual.wins, expected.winning_entries);
+      assert.equal(+(100 * actual.dd).toFixed(6), expected.drawdown_pct);
+    }
     await p.click("#reset");
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);

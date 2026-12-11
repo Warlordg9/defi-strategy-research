@@ -47,7 +47,6 @@ let strategy = "ridge",
   page = "overview",
   entriesOnly = false,
   custom = null,
-  chosen,
   size = 10000;
 let rows = source.rows,
   chartState;
@@ -61,6 +60,10 @@ function dataRow(r, k, which) {
   return { r, active, edge, net, benchmark, interest, trade: net - interest };
 }
 function summary(k, which) {
+  const total = (list, fn) =>
+    k === "client"
+      ? sum(list, (x) => Math.round(fn(x) * 1e6)) / 1e6
+      : sum(list, fn);
   const list = rows.map((r) => dataRow(r, k, which)),
     months = new Map();
   let nav = size,
@@ -68,25 +71,32 @@ function summary(k, which) {
     dd = 0;
   for (const x of list) {
     const m = month(x.r.signal);
-    months.set(m, (months.get(m) || 0) + x.edge);
+    months.set(
+      m,
+      (months.get(m) || 0) +
+        (k === "client" ? Math.round(x.edge * 1e6) : x.edge),
+    );
     nav += x.net;
     peak = Math.max(peak, nav);
     dd = Math.max(dd, 1 - nav / peak);
   }
-  const best = [...months].sort((a, b) => Math.round((b[1] - a[1]) * 1e6))[0];
-  const edge = sum(list, (x) => x.edge);
+  const best = [...months].sort((a, b) => b[1] - a[1])[0];
+  const edge = total(list, (x) => x.edge);
   return {
     list,
     edge,
-    net: sum(list, (x) => x.net),
-    trade: sum(list, (x) => x.trade),
-    interest: sum(list, (x) => x.interest),
-    benchmark: sum(list, (x) => x.benchmark),
+    net: total(list, (x) => x.net),
+    trade: total(list, (x) => x.trade),
+    interest: total(list, (x) => x.interest),
+    benchmark: total(list, (x) => x.benchmark),
     count: list.filter((x) => x.active).length,
     wins: list.filter((x) => x.active && x.edge > 1e-8).length,
     dd,
     best: best[0],
-    without: edge - best[1],
+    without: total(
+      list.filter((x) => month(x.r.signal) !== best[0]),
+      (x) => x.edge,
+    ),
     months: months.size,
   };
 }
@@ -96,6 +106,8 @@ function chart() {
     { list } = summary(strategy, scenario);
   const width = svg.clientWidth || 660,
     height = svg.clientHeight || 236;
+  svg.setAttribute("viewBox", [0, 0, width, height].join(" "));
+  svg.setAttribute("preserveAspectRatio", "none");
   const path = [0],
     bm = [0];
   for (const x of list) {
@@ -145,7 +157,7 @@ function chart() {
         "</text>",
     );
   }
-  const ticks = Math.min(width < 470 ? 3 : 6, list.length);
+  const ticks = Math.min(width < 350 ? 2 : width < 470 ? 3 : 6, list.length);
   for (let j = 0; j <= ticks; j++) {
     const i = Math.round((j * list.length) / ticks),
       t = i === 0 ? list[0].r.signal : list[i - 1].r.end;
@@ -287,7 +299,12 @@ function render() {
     fmt(size).replace(/,00$/, "") +
     " USDC   ·   " +
     count +
-    (custom ? " интервалов" : " окон по 5 дней") +
+    (custom
+      ? " " +
+        { one: "интервал", few: "интервала", many: "интервалов" }[
+          new Intl.PluralRules("ru").select(count)
+        ]
+      : " окон по 5 дней") +
     "   ·   " +
     (scenario === "base" ? "Базовые издержки" : "Стресс издержек") +
     (k === "ridge" ? "   ·   500 USDC на вход" : "");
@@ -422,13 +439,15 @@ function render() {
         .join("") || "<tr><td>Нет входов в выборке</td></tr>";
   }
   $("proof").textContent = custom
-    ? "Файл обработан в браузере"
+    ? custom.digest
+      ? "SHA-256 файла · " + custom.digest.slice(0, 12)
+      : "Файл обработан в браузере"
     : "SHA-256 журнала · " + source.hash.slice(0, 12);
   $("limitations").textContent =
     "¹ Просадка измерена между закрытиями окон. Внутри окна убыток может быть больше. " +
     (custom
       ? "Ориентир и процентный доход взяты из CSV. В стрессе расходы удвоены."
-      : "В качестве ориентира использована ставка DGS3MO. Результат включает модельные проценты на резерв. Окна без реинвестирования. Будущая доходность неизвестна.") +
+      : "В качестве ориентира использована ставка DGS3MO. Результат включает модельные проценты на резерв. Реинвестирования нет. Из 89 окон 44 использованы при выборе гипотезы. Будущая доходность неизвестна.") +
     (k === "call_proxy"
       ? " Для опциона использована теоретическая премия."
       : "");
@@ -438,7 +457,7 @@ function route(x) {
     ? "Резерв"
     : custom
       ? "Вход"
-      : names[x.r.route[strategy] || strategy];
+      : names[x.r.decisions[strategy]?.[0] || strategy];
 }
 function modal(title, html) {
   $("modalTitle").textContent = title;
@@ -496,7 +515,7 @@ function detail(r) {
         kv("ETH до расходов", fmt(r.proof.gross, true)) +
         kv("Затраты", fmt(-r.proof.cost * (scenario === "stress" ? 2 : 1)));
   }
-  if (!custom && r.route[strategy])
+  if (!custom && r.decisions[strategy])
     html +=
       "<p>Выбран маршрут с максимальной оценкой среди допущенных вариантов. Индикаторов риска с превышением порога — " +
       r.warning +
@@ -519,6 +538,28 @@ function detail(r) {
       "% · " +
       r.rate_date +
       ". Расчёт до округления.</p>";
+  if (!custom) {
+    html +=
+      '<details id="agents"><summary>Что выбрали четыре алгоритма</summary><p class="muted">У каждого правила своя шкала. Побеждает максимальная оценка, у резерва она равна нулю. Справа показан итог за окно сверх ориентира в USDC.</p>';
+    for (const [agent, [winner, scores]] of Object.entries(r.decisions)) {
+      html +=
+        '<div class="agent">' +
+        kv(names[agent], signed(r.excess[scenario][agent])) +
+        "<b>" +
+        (winner === "reserve" ? "Резерв" : names[winner]) +
+        "</b>" +
+        '<p class="muted">' +
+        Object.entries(scores)
+          .sort((a, b) => b[1] - a[1])
+          .map(
+            ([k, v]) =>
+              (k === "reserve" ? "Резерв" : names[k]) + " " + fmt(v, true),
+          )
+          .join(" · ") +
+        "</p></div>";
+    }
+    html += "</details>";
+  }
   html +=
     '<div class="line"><button class="link" id="prev" ' +
     (i === 0 ? "disabled" : "") +
@@ -530,6 +571,7 @@ function detail(r) {
     (i === rows.length - 1 ? "disabled" : "") +
     ">Далее →</button></div>";
   modal("Разбор решения", html);
+  $("modal").scrollTop = 0;
   $("prev").onclick = () => detail(rows[i - 1]);
   $("next").onclick = () => detail(rows[i + 1]);
 }
@@ -552,6 +594,7 @@ function parseCsv(text) {
     const dt = (s) => {
       const t = Date.parse(s);
       if (
+        s.length !== 20 ||
         !Number.isFinite(t) ||
         new Date(t).toISOString().replace(".000Z", "Z") !== s ||
         s < "2000" ||
@@ -638,7 +681,16 @@ $("upload").onclick = () => {
     if (!file) return;
     try {
       if (file.size > 524288) throw Error("Размер файла превышает 512 КиБ.");
-      const parsed = parseCsv(await file.text());
+      const raw = await file.arrayBuffer();
+      const parsed = parseCsv(
+        new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw),
+      );
+      if (window.crypto?.subtle) {
+        const hash = await crypto.subtle.digest("SHA-256", raw);
+        parsed.digest = Array.from(new Uint8Array(hash), (b) =>
+          b.toString(16).padStart(2, "0"),
+        ).join("");
+      }
       if (!$("modal").open || e.target !== $("file")) return;
       selectDataset(parsed);
       $("modal").close();
@@ -653,7 +705,10 @@ $("close").onclick = () => $("modal").close();
 $("guide").onclick = () =>
   modal(
     "Как читать отчёт",
-    "<p><b>Сверх ориентира</b> — разница между доходом всего портфеля и альтернативой на тот же капитал. Сравнение включает пропущенные входы.</p><p><b>Торговля</b> — результат после расходов без процентов на резерв. <b>Просадка</b> считается от предыдущего пика по закрытиям окон.</p><p><b>Без лучшего месяца</b> — удалены все интервалы с сигналом в месяце наибольшего превышения. Этот тест показывает концентрацию результата.</p><p><b>Стресс</b> удваивает издержки спота. Для LP начисления ниже на 30%. Для своих данных удваивается только столбец расходов.</p><p>Исторический пример включает 44 окна, на которых выбрали гипотезу, 28 более ранних и 17 на конец месяца. Нажмите точку на графике для разбора одного решения.</p>",
+    (custom
+      ? "<p>Расчёты основаны на загруженном журнале. Его исходные данные требуют независимой проверки.</p>"
+      : "") +
+      "<p><b>Сверх ориентира</b> — разница между доходом всего портфеля и альтернативой на тот же капитал. Сравнение включает пропущенные входы.</p><p><b>Торговля</b> — результат после расходов без процентов на резерв. <b>Просадка</b> считается от предыдущего пика по закрытиям окон.</p><p><b>Без лучшего месяца</b> — удалены все интервалы с сигналом в месяце наибольшего превышения. Этот тест показывает концентрацию результата.</p><p><b>Стресс</b> удваивает издержки спота. Для LP начисления ниже на 30%. Для своих данных удваивается только столбец расходов.</p><p>Исторический пример включает 44 окна, на которых выбрали гипотезу, 28 более ранних и 17 на конец месяца. Нажмите точку на графике для разбора одного решения.</p>",
   );
 $("strategy").onchange = (e) => {
   strategy = e.target.value;
@@ -693,7 +748,10 @@ $("records").onclick = (e) => {
 $("explore").onclick = () =>
   detail(
     rows.find(
-      (r) => strategy === "ridge" && iso(r.signal).startsWith("2026-02-05"),
+      (r) =>
+        !custom &&
+        ((strategy === "ridge" && iso(r.signal).startsWith("2026-02-05")) ||
+          (r.decisions[strategy] && iso(r.signal).startsWith("2025-06-20"))),
     ) ||
       rows.find((r) => r.flags[strategy]) ||
       rows[0],

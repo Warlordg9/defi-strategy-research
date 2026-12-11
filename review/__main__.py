@@ -51,6 +51,12 @@ def main():
                 exit_price=row["exit_price"] if trade else None,
                 excess=row["excess"]["base"]["ridge"],
                 benchmark=row["benchmark"],
+                agents={
+                    k: dict(
+                        route=winner, scores=scores, excess=row["excess"]["base"][k]
+                    )
+                    for k, (winner, scores) in row["decisions"].items()
+                },
                 **row["proof"],
             )
         elif args.command == "build":

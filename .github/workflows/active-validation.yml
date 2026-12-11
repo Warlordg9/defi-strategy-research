@@ -4,10 +4,7 @@ on:
   push:
     branches: [21-active-validation]
     paths:
-      - 'scripts/run_active_validation.py'
-      - 'scripts/summarize_active_validation.py'
-      - 'scripts/get_geometry_history.py'
-      - '.github/workflows/active-validation.yml'
+      - 'docs/active-validation-protocol.md'
   workflow_dispatch:
 
 permissions:

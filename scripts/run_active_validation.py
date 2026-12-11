@@ -97,7 +97,7 @@ def observe_hour(entity, bar, previous, events, stop, event_mode):
     return earned, marks, min(marks) < stop
 
 
-def replay(bars, events, start, end, policy, protocol):
+def replay(bars, events, start, end, policy, protocol, *, reset_schedule=None):
     if policy not in POLICIES or protocol not in PROTOCOLS:
         raise ValueError("Unknown experiment")
     cost, delay, event_mode = PROTOCOLS[protocol]
@@ -153,8 +153,10 @@ def replay(bars, events, start, end, policy, protocol):
               and stamp % COOLDOWN == 0 and stamp - last_trade >= COOLDOWN):
             desired = (next_band(states[index].hourly_vol_bps, band, lower, upper)
                        if policy == "adaptive" else policy.rsplit("_", 1)[1])
-            if (not entity.is_in_range or policy == "periodic_balanced"
-                    or policy == "adaptive" and desired != band):
+            heuristic_reset = (not entity.is_in_range or policy == "periodic_balanced"
+                               or policy == "adaptive" and desired != band)
+            should_reset = heuristic_reset if reset_schedule is None else stamp in reset_schedule
+            if should_reset:
                 queued = Order(stamp, stamp + delay, "reset", desired)
         nav = mark_position(entity, bar.reference)
         peak = max(peak, nav)

@@ -1,0 +1,37 @@
+name: Matched reset timing
+
+on:
+  push:
+    branches: [21-active-validation]
+    paths:
+      - 'scripts/audit_active_timing.py'
+      - '.github/workflows/active-timing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: 'active-20*'
+          path: runs/active-reference
+          run-id: 48736886582
+          github-token: ${{ github.token }}
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/audit_active_timing.py --input runs/active-reference --out runs/active-timing/results.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: timing-ablation
+          path: runs/active-timing/

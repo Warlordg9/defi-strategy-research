@@ -1,0 +1,40 @@
+name: Attribute cash decisions
+
+on:
+  push:
+    branches: [21-active-validation]
+    paths:
+      - 'scripts/audit_factory_abstention.py'
+      - '.github/workflows/factory-abstention.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  abstention:
+    strategy:
+      matrix:
+        period: [february, october, november]
+    runs-on: ubuntu-latest
+    env:
+      PERIOD: ${{ matrix.period }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v7
+        with:
+          name: submission-${{ matrix.period }}
+          path: runs/old-input
+          run-id: 48673380435
+          github-token: ${{ github.token }}
+      - run: python scripts/audit_factory_abstention.py --source runs/old-input --out runs/abstention/"$PERIOD".json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: abstention-${{ matrix.period }}
+          path: runs/abstention/

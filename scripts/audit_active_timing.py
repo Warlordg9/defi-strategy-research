@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import mean
 
 from backtest_geometry import load_history
-from run_active_validation import FOLD, load_events, replay, sha256
+from run_active_validation import FOLD, load_events, lp_fee_tape, replay, sha256
 from run_strategy_factory import audit_rows
 from summarize_active_validation import MONTHS, paired
 
@@ -20,6 +20,7 @@ def compare(source):
         raise ValueError("Timing audit requires the exact frozen market tape")
     bars = load_history(history)
     events = load_events(event_file, bars)
+    bars, events = lp_fee_tape(bars, events, receipt["inputs"].get("lp_fee_fraction", 1.0))
     starts = {bar.timestamp: index for index, bar in enumerate(bars)}
     journal = defaultdict(list)
     with (source / "decisions.jsonl").open() as stream:

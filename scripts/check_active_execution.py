@@ -1,7 +1,10 @@
 """Regression for a recovered intrahour shock and a stale exit observation."""
 
 from dataclasses import replace
+from math import isclose
 
+from backtest_geometry import observe_pool
+from factory_agents import make_sleeve, quoted_execution
 from geometry_market import Bar
 from run_active_validation import HOUR, replay
 
@@ -25,6 +28,14 @@ def main():
     assert not any(row["fill"] == "open" for row in journal[1:])
     hourly, _ = replay(bars, events, open_at, len(bars), "passive", "hourly_accrual")
     assert not hourly["risk_locked"]
+    quote = replace(bars[0], fees=0, volume=0)
+    results = []
+    for fee in (100.0, 100.0 * 5 / 6):
+        entity = make_sleeve(1000)
+        observe_pool(entity, quote)
+        assert quoted_execution(entity, quote, "open", .045)[0]
+        results.append(observe_pool(entity, replace(quote, volume=100_000, fees=fee)))
+    assert results[0] > 0 and isclose(results[1] / results[0], 5 / 6)
     print("Recovered intrahour drawdown latches risk; a stale exit retries on a fresh bar")
 
 

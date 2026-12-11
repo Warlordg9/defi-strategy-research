@@ -64,6 +64,28 @@ def load_events(path, bars):
     return events
 
 
+def lp_fee_tape(bars, events, fraction):
+    if not 0 < fraction <= 1:
+        raise ValueError("Invalid liquidity-provider fee fraction")
+    if fraction == 1:
+        return bars, events
+    return ([replace(bar, fees=bar.fees * fraction) for bar in bars],
+            {stamp: [replace(swap, fees=swap.fees * fraction) for swap in group]
+             for stamp, group in events.items()})
+
+
+def protocol_fraction(receipt, proof):
+    if (proof["pool"] != receipt["pool"] or proof["first_block"] != receipt["first_block_queried"]
+            or proof["last_block"] != receipt["last_block_queried"]):
+        raise ValueError("Fee audit does not match the archived pool and block range")
+    first, second = proof["opening"]
+    if proof["changes"] or proof["opening"] != proof["closing"] or first != second:
+        raise ValueError("This tape requires token-specific or changing fee settings")
+    if first not in (0, *range(4, 11)):
+        raise ValueError("Invalid protocol fee denominator")
+    return 1 - 1 / first if first else 1.0
+
+
 def calibration(bars, start):
     upper, states = market_states(bars, start, Settings())
     prior = sorted(state.hourly_vol_bps for state in states[WINDOW:start])
@@ -197,7 +219,7 @@ def checks():
     print("Active-path, matched latency, causal prefix and reserve checks passed")
 
 
-def evaluate(history, event_file, manifest, out):
+def evaluate(history, event_file, manifest, out, protocol_audit=None):
     receipt = json.loads(manifest.read_text())
     for path, key in ((history, "normalized_sha256"), (event_file, "event_sha256")):
         if sha256(path) != receipt[key]:
@@ -206,6 +228,12 @@ def evaluate(history, event_file, manifest, out):
     events = load_events(event_file, bars)
     if sum(map(len, events.values())) != receipt["swap_logs"]:
         raise ValueError("Swap count does not agree with its manifest")
+    month = datetime.fromtimestamp(receipt["train_start_utc_unix"], timezone.utc).strftime("%Y-%m")
+    if protocol_audit is not None:
+        proof = json.loads(protocol_audit.read_text())[month]
+        receipt["lp_fee_fraction"] = protocol_fraction(receipt, proof)
+        receipt["protocol_fee_audit_sha256"] = sha256(protocol_audit)
+        bars, events = lp_fee_tape(bars, events, receipt["lp_fee_fraction"])
     out.mkdir(parents=True, exist_ok=True)
     first = next(i for i, bar in enumerate(bars) if bar.timestamp >= receipt["train_start_utc_unix"] + 5 * COOLDOWN)
     folds = []
@@ -222,8 +250,7 @@ def evaluate(history, event_file, manifest, out):
                         for row in chain_rows(rows):
                             journal.write(json.dumps({"fold": left, "policy": policy, **row}) + "\n")
             folds.append({"start": bars[left].timestamp, "end": bars[right - 1].timestamp, "results": results})
-    summary = {"month": datetime.fromtimestamp(receipt["train_start_utc_unix"], timezone.utc).strftime("%Y-%m"),
-               "inputs": receipt, "folds": folds}
+    summary = {"month": month, "inputs": receipt, "folds": folds}
     (out / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
     print(f"Active replay {summary['month']}: {len(folds)} folds and {receipt['swap_logs']} Swap events")
 
@@ -232,13 +259,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input", type=Path)
     p.add_argument("--out", type=Path)
+    p.add_argument("--protocol-audit", type=Path, help="Audited feeProtocol settings for all input months")
     p.add_argument("--check", action="store_true")
     args = p.parse_args()
     if args.check:
         checks()
     elif args.input and args.out:
         evaluate(args.input / "history.csv", args.input / "swap_events.csv",
-                 args.input / "history_manifest.json", args.out)
+                 args.input / "history_manifest.json", args.out, args.protocol_audit)
     else:
         p.error("Provide --input and --out for an archived evaluation")
 

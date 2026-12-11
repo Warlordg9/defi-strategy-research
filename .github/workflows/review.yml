@@ -32,6 +32,11 @@ jobs:
       - run: docker build -t strategy-review .
       - run: docker run --rm --network none --read-only strategy-review verify
       - run: docker run --rm --network none --read-only strategy-review explain 2026-02-05
+      - name: Check HTTP delivery in an isolated container
+        run: |
+          id=$(docker run --network none --read-only -d strategy-review)
+          trap 'docker rm -f "$id"' EXIT
+          docker exec "$id" python -c "import json,time,urllib.request as u; time.sleep(1); assert json.load(u.urlopen('http://127.0.0.1:8090/v1/reference',timeout=3))['base']['entries']==15"
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

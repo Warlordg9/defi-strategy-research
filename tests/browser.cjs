@@ -116,6 +116,36 @@ const assert = require("node:assert/strict");
       assert.equal(actual.wins, expected.winning_entries);
       assert.equal(+(100 * actual.dd).toFixed(6), expected.drawdown_pct);
     }
+    const input = fs.readFileSync("examples/review/ridge.csv", "utf8");
+    const adjusted = input.trim().split("\n");
+    const i = adjusted.findIndex((line) => line.split(",")[3] === "1");
+    const fields = adjusted[i].split(",");
+    fields[5] = (+fields[5] + 1).toFixed(6);
+    adjusted[i] = fields.join(",");
+    await p.click("#upload");
+    for (const bad of [
+      [adjusted[0], adjusted[1], adjusted[1]].join("\n"),
+      input.replace("23:00:00Z", "23:00:00.001Z"),
+    ]) {
+      await p.setInputFiles("#file", {
+        name: "reject.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(bad),
+      });
+      await p.waitForSelector("#error:not(:empty)");
+      await p.waitForFunction(
+        () => document.querySelector("#file").value === "",
+      );
+    }
+    await p.setInputFiles("#file", {
+      name: "cost.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(adjusted.join("\n")),
+    });
+    await p.waitForSelector("#modal", { state: "hidden" });
+    assert.match(await text("#metrics"), /250,47/);
+    await p.click("#stress");
+    assert.match(await text("#metrics"), /230,38/);
     await p.click("#reset");
     assert.deepEqual(network, []);
     assert.deepEqual(errors, []);

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DeFi Strategy Factory · Проверка стратегии</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg width="35" height="32" viewBox="0 0 36 32" aria-hidden="true"><path fill="#86e4cc" d="M0 26 12 4h7L7 26Z"/><path fill="#77a6ff" d="M10 26 22 4h7L17 26Z"/><path fill="#fff" d="M20 26 32 4l4 7-8 15Z"/></svg>DeFi Strategy Factory</div>
+<nav aria-label="Разделы"><button data-page="overview" class="selected">Обзор</button><button data-page="compare">Стратегии</button><button data-page="log">Журнал</button></nav>
+<div class="actions"><button id="upload"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Загрузить CSV</button><button id="print"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/></svg>Отчёт</button></div></div></header>
+<main class="wrap">
+<div class="line info"><div><span class="dot"></span><span id="mode">Историческая симуляция</span> <span class="sep">/</span> <span id="dates"></span></div><button class="link" id="reset" hidden>Вернуться к демонстрации</button><button id="guide" class="link">Как читать отчёт <span>↗</span></button></div>
+<div class="line tools">
+<div class="pick"><label for="strategy" class="over">Стратегия</label><div class="picker"><h1 id="title"></h1><span>⌄</span><select id="strategy" aria-label="Стратегия"></select></div></div>
+<div class="filters"><select id="period" aria-label="Выборка"><option value="all">Весь период</option><option value="prior">Проверка 2025 · 28</option><option value="known">Исходная 2026 · 44</option><option value="extra25">Конец месяца 2025 · 7</option><option value="extra26">Конец месяца 2026 · 10</option></select>
+<div class="switch" role="group" aria-label="Сценарий"><button id="base" aria-pressed="true">База</button><button id="stress" aria-pressed="false">Стресс</button></div></div></div>
+<div id="caption"></div>
+<div id="metrics" class="panel"></div>
+<div id="overview">
+<div class="grid">
+<section class="panel graph"><div class="line"><h2>Накопленная прибыль</h2><span class="over">USDC</span></div>
+<div class="legend"><span>Стратегия</span><span id="bmLabel">Весь капитал по ставке векселей</span></div>
+<div class="chart"><svg id="plot" role="img" aria-label="Сравнение накопленной прибыли и ориентира"></svg><div id="tip" hidden></div></div>
+<div class="line graphfoot"><span id="unit"></span><button id="explore" class="link">Разобрать решение →</button></div>
+</section>
+<section class="panel robustness"><h2>Проверка устойчивости</h2><p class="muted" id="riskLabel"></p><div id="tests"></div><div id="verdict"></div></section>
+</div>
+<section class="panel attribution"><div class="line"><h2>Из чего сложилась прибыль</h2><span class="over">USDC</span></div><div id="breakdown"></div></section>
+</div>
+<section id="compare" class="panel table" hidden><div class="line"><h2>Сравнение стратегий</h2><span class="muted">Выберите строку для разбора</span></div><div class="scroll"><table><thead><tr><th>Правило</th><th>Входы</th><th>Прибыль</th><th>Сверх ориентира</th><th>Без лучшего месяца</th><th>Просадка¹</th></tr></thead><tbody id="rank"></tbody></table></div></section>
+<section id="log" class="panel table" hidden><div class="line"><h2>Журнал решений</h2><button class="link" id="only">Только входы</button></div><div class="scroll"><table><thead><tr><th>Сигнал UTC</th><th>Решение</th><th>Торговля</th><th>Проценты</th><th>Прибыль</th><th>Сверх ориентира</th></tr></thead><tbody id="records"></tbody></table></div></section>
+<div class="footnote" id="limitations"></div>
+<footer class="line"><span>STRATEGY REVIEW &nbsp; / &nbsp; 1.0</span><span id="proof"></span><a href="https://github.com/Warlordg9/defi-strategy-research/blob/main/docs/v4.md" target="_blank" rel="noopener noreferrer">Методика на GitHub ↗</a></footer>
+</main>
+<dialog id="modal"><div class="line"><h2 id="modalTitle"></h2><button class="close" aria-label="Закрыть" id="close">×</button></div><div id="dialogBody"></div></dialog>
+<script>const source=/*DATA*/null;</script><script>/*JS*/</script></body></html>

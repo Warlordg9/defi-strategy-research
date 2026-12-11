@@ -1,0 +1,10 @@
+{
+  "docs/v4/ledger.jsonl": "7dc010a21c46cae4e7e64614261ef3c63be87b65436f3375ad513b418750bfb2",
+  "docs/v4/results.json": "fc16948efd30d372ced9f65b52cbcda3aa44b1f80bf6074d2a4c837aab24343d",
+  "docs/v4/manifest.json": "353d3ff134bf38965e4d6da0a02c4383bdfa2ae2010065934b8d2c7db4b310a1",
+  "docs/v4/sensitivity.json": "5bf63abcfde889f8597d3b14b3cc4b878883e9d93bc04e3a12ef9e69c8a5b0e4",
+  "docs/v4-model.json": "372c42f58d51b62bb0afbc9565030b3a6ccf2a5256eb7a3f90bba243c21f84ed",
+  "examples/review/features.json": "6687b7336824b41888660f0e960b82b91d6578a15da7fe0e0fd4f780a17ffa66",
+  "examples/review/ridge.csv": "ba77e753df9f605747fc67105c41a545246995d3b40bb1370f56f74fee4957b5",
+  "examples/review/expected.json": "09b9bcf0c28b5be6cc804a10559a3b7375b07b12e14079eb3a0a6efc8f2ccbe3"
+}
